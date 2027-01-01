@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import { setProductName, supportedLocales } from "@toonflow/i18n";
-import { actualPlatform } from "./platform";
+import { actualPlatform, hideTitleBar } from "./platform";
 
 // 单机网页演示开关。关闭后沿用原登录、品牌和语言设置。
 const demoEnabled = true;
@@ -37,6 +37,7 @@ export function localLinkView(mark: { attrs: { href?: string } }) {
 export function startDemo() {
   if (!demoEnabled || actualPlatform.isDesktop || actualPlatform.isMobile) return;
   demoMode = true;
+  hideTitleBar();
   setProductName(demoName);
   const language = localStorage.getItem("demoLanguage");
   demoLanguage.value = demoLocales.find(item => item.code === language)?.code ?? "ms";
