@@ -61,7 +61,7 @@
         <teleport :to="promptEditor?.footerTarget || 'body'" :disabled="!promptEditor?.footerTarget">
           <div class="promptFooter">
             <modelSelect
-              v-if="editor?.mode !== 'inpaint'"
+              v-if="editor?.mode !== 'inpaint' && selectedModel?.providerId !== fixedMediaProvider"
               modelType="image"
               :empty="!models.length"
               :modelValue="selectedModel ? data.model : ''"
@@ -132,7 +132,7 @@
 <script setup lang="ts">
 import mediaNodePreview from "@toonflow/node-shared/mediaNodePreview";
 import { useMediaSize } from "@toonflow/node-shared/mediaThumbnail";
-import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
+import { computed, inject, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { ElButton, ElCard, ElOption, ElOptionGroup, ElImageViewer } from "element-plus";
 import { IconCheck, IconPhotoAi, IconSparkles, IconArrowUp, IconPlayerStopFilled, IconReplace, IconLayoutGrid, IconBrush, IconPencil, IconSun, IconCameraRotate, IconPanoramaHorizontal, IconChevronDown } from "@tabler/icons-vue";
 import { findNodeModel, getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelSelection, z, type NodeMediaModel, type NodeImageRequest, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
@@ -216,6 +216,7 @@ let modelsRequest: Promise<void> | undefined;
 let modelsRefreshPending = false;
 const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
 const modelMemory = useModelMemory("image", data, ["size", "ratio"]);
+const fixedMediaProvider = inject("fixedMediaProvider", ref(""));
 const { sizeOptions, ratioOptions } = useImageModelForm(data, selectedModel);
 const modelGroups = computed(() => groupNodeModels(models.value));
 const generationPrompt = computed(() =>
@@ -350,7 +351,7 @@ function loadModels() {
     models.value = items.filter((item) => item.type === "image");
     modelsLoaded.value = true;
     // ACT: 只给空配置选默认模型（优先上次手动选择的模型和参数），保留暂时不可用的旧选择及其参数。
-    if (!data.value.model) modelMemory.apply(models.value, modelGroups.value[0]?.models[0]);
+    if (!data.value.model || (!selectedModel.value && models.value[0]?.providerId === fixedMediaProvider.value)) modelMemory.apply(models.value, modelGroups.value[0]?.models[0]);
   }).finally(() => {
     modelsLoading.value = false;
     modelsRequest = undefined;

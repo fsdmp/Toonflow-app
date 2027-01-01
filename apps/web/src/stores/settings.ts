@@ -240,6 +240,7 @@ let modelRequestId = 0;
 let lastSuccessfulModelRequest = 0;
 export const modelChoices = computed(() => availableModels.value.map(model => ({ ...model, value: getNodeModelKey(model) })));
 export const demoTextModel = computed(() => demoMode && modelChoices.value[0]?.providerId === "zhuoxiReel" ? modelChoices.value[0].value : undefined);
+export const demoMediaProvider = ref("");
 export const modelChoicesLoading = computed(() => !modelChoices.value.length && modelRequests.value > 0);
 export const modelChoicesStatus = computed(() => {
   if (modelChoicesLoading.value) return translate("加载中…");
@@ -295,6 +296,11 @@ export async function loadSettings() {
   }
   // 模型选择器显示读取进度和失败状态，首页只需等待用户设置。
   void refreshModelChoices().catch(() => {});
+  if (demoMode) {
+    void readNodeModels<{ providerId: string }>("media").then(models => {
+      demoMediaProvider.value = models[0]?.providerId === "zhuoxiArk" ? "zhuoxiArk" : "";
+    }).catch(() => ElMessage.error("读取媒体模型失败，请稍后重试"));
+  }
   void refreshToonflowProvider();
 }
 

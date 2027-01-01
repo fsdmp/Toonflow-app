@@ -6,7 +6,8 @@ import { aspectRatioPattern, getQuoteTotal, type Provider, type ProviderTaskData
 import type { GeneratedMedia, MediaGenerationRequest, MediaModel, MediaReference } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
 import { compareModelIndex, getAccountProvider, isProviderDisabled, withOfficialBalanceHint } from "@/utils/ai/provider";
-import { getMediaProvider, listMediaProviders, loadMediaProviderSource } from "@/utils/media/provider";
+import { getMediaProvider, listMediaProviders, loadMediaProviderSource, validateMediaProviderSource } from "@/utils/media/provider";
+import arkSource from "./zhuoxiArk.ts" with { type: "text" };
 import { lockWorkspaceFiles, resolveWorkspacePath, writeWorkspaceFile } from "@/utils/workspace/files";
 import { withWorkspaceWrite } from "@/utils/workspace/projects";
 import { beginGeneration, getProviderPrice } from "@/utils/media/billing";
@@ -17,6 +18,9 @@ import { isEnabled } from "@/utils/multiTenant/mode";
 import type { TaskLog } from "@/utils/media/taskLog";
 
 const maxMediaSize = 100 * 1024 * 1024;
+// 方舟密钥只交给随服务端打包的源码，不能按供应商 ID 注入可编辑的本地插件。
+const arkKey = process.env.ARK_API_KEY?.trim();
+const ark = arkKey ? { ...validateMediaProviderSource(String(arkSource), true), source: String(arkSource) } : undefined;
 export type MediaGenerationCheckpoint = {
   // 多租户：调用上游前持久化目标，只有明确失败才能清空。未拿到任务号也可能已经接单。
   target?: string;
@@ -83,9 +87,11 @@ export async function listMediaModels(onEmpty?: EmptyModelReporter): Promise<Med
   if (isEnabled()) return platformModels().mediaCatalog(onEmpty);
   const installedProviders = await listMediaProviders();
   installedProviders.sort((left, right) => Number(right.id === "toonflow") - Number(left.id === "toonflow"));
+  if (ark) installedProviders.unshift(ark);
   // ACT: 模型能力以已安装源码为准，读取目录不请求在线预设；旧源码需更新后才能获得新增能力。
   return installedProviders.filter(provider => (provider.id !== "toonflow" || !!getAccountProvider()) && !isProviderDisabled("media", provider.id)).flatMap(provider => provider.models.toSorted(compareModelIndex).flatMap(model => {
     if (model.type !== "image" && model.type !== "video" && model.type !== "audio") return [];
+    if (ark && provider !== ark && (model.type !== "audio" || provider.id === ark.id)) return [];
     return [{
       providerId: provider.id, providerLabel: provider.label, modelId: model.id, label: model.label, type: model.type, tags: model.tags, icon: model.icon,
       supportsPrice: "supportsPrice" in provider && provider.supportsPrice === true,
@@ -180,7 +186,7 @@ function resumableAssets(assets: MediaAsset[], mediaType: "image" | "video" | "a
 async function prepareRequest<T>(directory: string | undefined, mediaType: "image" | "video" | "audio", request: MediaGenerationRequest,
   read: (cwd: string, reference: MediaReference, type: string, signal?: AbortSignal) => Promise<T>, signal?: AbortSignal) {
   // ACT: 仅向已适配引用映射的内置供应商传递，其他第三方适配器仍接收原有公共参数。
-  const referenceOrder = mediaType === "video" && ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId) ? request.referenceOrder : undefined;
+  const referenceOrder = mediaType === "video" && (request.providerId === ark?.id || ["toonflow", "apiMart", "metaso", "compshare"].includes(request.providerId)) ? request.referenceOrder : undefined;
   if (referenceOrder) {
     const media = { image: request.images, video: request.videos, audio: request.audios };
     for (const [index, reference] of referenceOrder.entries()) {
@@ -227,12 +233,13 @@ async function upstreamProvider(upstream: MediaUpstream, request: MediaGeneratio
 async function configuredProvider(request: MediaGenerationRequest, mediaType: "image" | "video" | "audio", signal?: AbortSignal, directory?: string,
   saveTaskData?: (data: ProviderTaskData) => Promise<void>, resume = false, log?: TaskLog) {
   if (isEnabled()) invalid("多租户媒体生成必须通过持久任务提交");
-  const info = await getMediaProvider(request.providerId);
+  const info = ark && request.providerId === ark.id ? ark : await getMediaProvider(request.providerId);
   // ACT: 停用只拦截新请求；已接单任务仍可恢复，避免已扣费的结果丢失。
   if (!resume && isProviderDisabled("media", info.id)) invalid("该供应商已停用，请在「媒体模型」设置中启用");
   if (!resume && !info.models.some(model => model.id === request.modelId && model.type === mediaType)) invalid("所选媒体模型不存在或类型不匹配，请重新选择");
   const configurations = record(conf.get("settings", {}).mediaProviderConfigs);
-  const provider = await loadMediaProviderSource(info.source, record(configurations[info.id]), signal, undefined, directory, saveTaskData, false, log);
+  const config = info === ark ? { apiKey: arkKey } : record(configurations[info.id]);
+  const provider = await loadMediaProviderSource(info.source, config, signal, undefined, directory, saveTaskData, false, log);
   return { provider, request };
 }
 
