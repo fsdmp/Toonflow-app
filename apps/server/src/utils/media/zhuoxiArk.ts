@@ -79,7 +79,7 @@ export default {
     const pixels = imageSizes[ratio]?.[["1K", "1.5K", "2K"].indexOf(size)];
     if (!pixels) throw new Error("不支持该图片尺寸或比例");
     const result = await request(this, "/images/generations", {
-      model, prompt, size: pixels, image: images.length ? images.map(mediaUrl) : undefined, response_format: "url",
+      model, prompt, size: pixels, image: images.length ? images.map(mediaUrl) : undefined, response_format: "url", watermark: false,
     });
     const image = result.data?.[0];
     if (!image?.url?.startsWith("https://")) throw new Error(this.tool.errorMessage(image?.error ?? result.error) || "方舟未返回图片地址");
@@ -111,7 +111,9 @@ export default {
     if (lastFrame) addImage(lastFrame, "last_frame");
     for (const image of images) addImage(image, "reference_image");
     for (const audio of audios) content.push({ type: "audio_url", audio_url: { url: mediaUrl(audio) }, role: "reference_audio" });
-    const task = await request(this, tasks, { model, content, ratio: firstFrame ? "adaptive" : ratio, resolution, duration, generate_audio: input.generateAudio ?? true });
+    const task = await request(this, tasks, {
+      model, content, ratio: firstFrame ? "adaptive" : ratio, resolution, duration, generate_audio: input.generateAudio ?? true, watermark: false,
+    });
     if (typeof task.id !== "string" || !task.id) throw new Error(this.tool.errorMessage(task.error) || "方舟未返回任务 ID");
     await this.saveTaskData?.({ id: task.id });
     return waitForVideo(this, task.id);
