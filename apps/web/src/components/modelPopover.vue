@@ -1,5 +1,5 @@
 <template>
-  <div class="modelPopover">
+  <div v-if="!demoTextModel" class="modelPopover">
     <el-popover
       v-model:visible="visible"
       trigger="click"
@@ -64,7 +64,7 @@ import { useNodeModelSelection } from "@toonflow/nodes-scaffold/nodeAi";
 import modelLabel from "@toonflow/node-shared/modelLabel";
 import { getNodeProviderLabel } from "@toonflow/node-shared/groupNodeModels";
 import type { ThinkingLevel } from "@toonflow/contracts/modelReasoning";
-import { missingModelHint, modelChoices, modelChoicesLoading, modelChoicesStatus, refreshModelChoices, toonflowAccountToken } from "@/stores/settings";
+import { demoTextModel, missingModelHint, modelChoices, modelChoicesLoading, modelChoicesStatus, refreshModelChoices, toonflowAccountToken } from "@/stores/settings";
 import { publicWeb } from "@/stores/multiTenant";
 import { demoMode } from "@/lib/demo";
 import modelLoginGuide from "./modelLoginGuide.vue";
@@ -93,7 +93,7 @@ const reasoningColumns = computed(() => Math.min(4, reasoningOptions.value.lengt
 const reasoningLabel = computed(() => reasoningOptions.value.find(item => item.value === reasoningEffort.value)?.label ?? "默认");
 
 watch(modelChoices, items => {
-  if (!selectedModel.value) selectedModel.value = items[0]?.value ?? "";
+  if (demoTextModel.value || !selectedModel.value) selectedModel.value = items[0]?.value ?? "";
 }, { immediate: true });
 watch([() => selectedModelChoice.value?.reasoningLevels, reasoningEffort], ([levels, effort]) => {
   if (levels && effort && !levels.includes(effort as ThinkingLevel)) reasoningEffort.value = "";

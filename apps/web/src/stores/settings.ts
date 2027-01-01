@@ -239,6 +239,7 @@ const modelLoadFailed = ref(false);
 let modelRequestId = 0;
 let lastSuccessfulModelRequest = 0;
 export const modelChoices = computed(() => availableModels.value.map(model => ({ ...model, value: getNodeModelKey(model) })));
+export const demoTextModel = computed(() => demoMode && modelChoices.value[0]?.providerId === "zhuoxiReel" ? modelChoices.value[0].value : undefined);
 export const modelChoicesLoading = computed(() => !modelChoices.value.length && modelRequests.value > 0);
 export const modelChoicesStatus = computed(() => {
   if (modelChoicesLoading.value) return translate("加载中…");

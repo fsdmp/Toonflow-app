@@ -14,7 +14,7 @@ import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
 export async function createCreationApp(session: UserSession): Promise<App<Element>> {
   // ACT: 创作端的模块会注册设备轮询和 MCP 等能力；确认身份后才加载，登录页不接触全局设置。
   const [
-    { default: router }, { loadSettings, settingsStorage, uiSettings }, { registerLanguage },
+    { default: router }, { demoTextModel, loadSettings, settingsStorage, uiSettings }, { registerLanguage },
     { registerAnonymousData }, { registerDownloads }, { registerDesktopProtocol }, { registerDesktopAutoUpdate },
   ] = await Promise.all([
     import("@/router"), import("@/stores/settings"), import("@/lib/i18n"),
@@ -38,6 +38,7 @@ export async function createCreationApp(session: UserSession): Promise<App<Eleme
   app.provide(pluginServerKey, pluginServer.createServer);
   if (demoMode) {
     app.provide("allowContentUrl", localContentUrl);
+    app.provide("fixedTextModel", demoTextModel);
     app.provide("markdownMarkViews", { link: localLinkView });
   }
   // 节点插件不能引用宿主组件：节点播放器全屏时用的全局播放器从这里取，用到时才加载。

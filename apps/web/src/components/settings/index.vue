@@ -51,6 +51,7 @@ import { useTenantFeature, useTenantItems } from "@/pages/multiTenant/tenantUi";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
 import providerCostSettings from "./panels/mediaModel/providerCostSettings.vue";
 import { hasDesktopUpdate } from "@/stores/desktopUpdate";
+import { demoTextModel } from "@/stores/settings";
 import { brandName, currentUser, publicWeb } from "@/stores/multiTenant";
 import http from "@/lib/http";
 import { isMobile } from "@/lib/platform";
@@ -112,7 +113,7 @@ const allSettingsPanels: SettingsPanel[] = [
 // 设置分类用独立的文案，不和登录框、表格里表示用户名的“账号”共用词条。
 const publicAccountPanel = { ...allSettingsPanels[0]!, get label() { return translate("我的账号"); } };
 const settingsPanels = computed(() => {
-  if (!publicWeb.value) return demoMode ? allSettingsPanels.filter(panel => panel.id !== "about") : allSettingsPanels;
+  if (!publicWeb.value) return demoMode ? allSettingsPanels.filter(panel => panel.id !== "about" && !(demoTextModel.value && panel.id === "languageModel")) : allSettingsPanels;
   const panels = allSettingsPanels.filter(item => ["account", "general", "about"].includes(item.id))
     .map(item => item.id === "account" ? publicAccountPanel : item);
   for (const item of tenantPanels.value) {

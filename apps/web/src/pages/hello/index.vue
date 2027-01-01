@@ -24,7 +24,7 @@
         <accountPanel v-if="!loggedIn" class="accountContent" @loggedIn="startWithAccount" />
         <el-button v-else class="startButton" type="primary" :loading="saving" @click="completeSetup">开始使用</el-button>
         <div class="secondaryActions">
-          <template v-if="!publicWeb">
+          <template v-if="!publicWeb && !demoTextModel">
             <el-button class="secondaryButton" round :disabled="saving" @click="view = 'custom'">
               <icon-key class="buttonIcon" />
               配置第三方模型
@@ -57,7 +57,7 @@ import { defineAsyncComponent, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { IconArrowLeft, IconDevices } from "@tabler/icons-vue";
-import { customProviders, toonflowAccountToken } from "@/stores/settings";
+import { customProviders, demoTextModel, toonflowAccountToken } from "@/stores/settings";
 import { brandLogo, brandName, publicWeb } from "@/stores/multiTenant";
 import { demoMode } from "@/lib/demo";
 import { useHelloStore } from "@/stores/hello";
