@@ -49,7 +49,7 @@
     </section>
 
     <section class="settingSection" aria-labelledby="mcpSkillTitle">
-      <h3 id="mcpSkillTitle">Toonflow Skill</h3>
+      <h3 id="mcpSkillTitle">{{ translate("Toonflow Skill") }}</h3>
       <p class="description">教外部 Agent 组合使用 Toonflow 工具。将 SKILL.md 安装到对应 Coding 工具的技能目录。</p>
       <div class="actions">
         <el-button :icon="IconFileText" :loading="skillAction === 'view'" :disabled="!!skillAction" @click="handleSkill('view')">查看 Skill</el-button>
@@ -58,8 +58,8 @@
       </div>
     </section>
 
-    <el-dialog v-model="skillVisible" title="Toonflow Skill" width="min(760px, calc(100vw - 32px))" alignCenter appendToBody>
-      <div class="skillContent"><messageMarkdown :content="skillContent" /></div>
+    <el-dialog v-model="skillVisible" :title="translate('Toonflow Skill')" width="min(760px, calc(100vw - 32px))" alignCenter appendToBody>
+      <div class="skillContent"><messageMarkdown :content="productText(skillContent)" /></div>
     </el-dialog>
     <el-dialog v-model="copyVisible" :title="`复制 ${copyTitle}`" width="min(680px, calc(100vw - 32px))" alignCenter appendToBody @opened="copyInput?.select()">
       <p class="copyHint">浏览器无法自动复制，请选中文本后手动复制。{{ copyHasCredential ? "此配置包含访问凭证，请仅提供给可信的客户端。" : "" }}</p>
@@ -70,6 +70,7 @@
 
 <script setup lang="ts">
 import { translate } from "@toonflow/i18n/vue";
+import { productText } from "@toonflow/i18n";
 import { computed, onMounted, ref, watch } from "vue";
 import axios from "axios";
 import { ElMessage, type InputInstance } from "element-plus";

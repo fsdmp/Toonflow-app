@@ -1,5 +1,5 @@
 <template>
-  <el-popover v-if="sidebar" trigger="click" placement="right-end" :width="236" :persistent="false" :title="contactMessage">
+  <el-popover v-if="!demoMode && sidebar" trigger="click" placement="right-end" :width="236" :persistent="false" :title="contactMessage">
     <template #reference>
       <button class="sidebarContact" :class="{ compact }" type="button" aria-label="查看商务微信大图">
         <icon-brand-wechat v-if="compact" :size="21" aria-hidden="true" />
@@ -12,7 +12,7 @@
     </template>
     <q-r-code class="largeQr" v-bind="qrOptions" :size="208" role="img" aria-label="Toonflow 商务微信二维码" />
   </el-popover>
-  <section v-else class="businessContact" :class="{ support, compact }" :aria-labelledby="titleId">
+  <section v-else-if="!demoMode" class="businessContact" :class="{ support, compact }" :aria-labelledby="titleId">
     <div class="contactInfo">
       <div class="contactLabel"><icon-brand-wechat :size="18" aria-hidden="true" />{{ support ? "添加商务微信" : "商务微信" }}</div>
       <h3 :id="titleId">{{ contactMessage }}</h3>
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
 import { QRCode } from "tdesign-vue-next";
 import { IconBrandWechat, IconZoomIn } from "@tabler/icons-vue";
 import { translate } from "@toonflow/i18n/vue";

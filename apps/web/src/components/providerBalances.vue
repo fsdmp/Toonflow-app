@@ -16,10 +16,11 @@ import { locale } from "@toonflow/i18n/vue";
 import { providerBalances, refreshProviderBalance } from "@/lib/providerBilling";
 import { toonflowAccountToken } from "@/stores/settings";
 import { publicWeb } from "@/stores/multiTenant";
+import { demoMode } from "@/lib/demo";
 import toonflowBalance from "@/components/toonflowBalance.vue";
 
 // 有标题栏时放在标题栏，没有标题栏（手机端）时放在画布右上角；两处是同一个组件。
-const showToonflowBalance = computed(() => !publicWeb.value && !!toonflowAccountToken.value);
+const showToonflowBalance = computed(() => !demoMode && !publicWeb.value && !!toonflowAccountToken.value);
 const balanceFormat = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 6 }));
 // 读取出错或还没读到余额的供应商不显示。
 const otherProviderBalances = computed(() => providerBalances.value.flatMap(({ id, label, loading, balance, error }) => id === "toonflow" || !balance || error ? [] : [{

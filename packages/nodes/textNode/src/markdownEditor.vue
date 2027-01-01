@@ -25,13 +25,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { Editor, EditorContent } from "@tiptap/vue-3";
+import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { Editor, EditorContent, type EditorOptions } from "@tiptap/vue-3";
+import { Plugin } from "@tiptap/pm/state";
 import { ElButton } from "element-plus";
 import { IconHeading, IconBold, IconItalic, IconList, IconArrowBackUp, IconArrowForwardUp, IconCopy, IconFileCode, IconFileText } from "@tabler/icons-vue";
 import type { MarkdownProps } from "./markdownContent";
 import markdownExtensions, { parseMarkdownContent, serializeMarkdown } from "./markdownExtensions";
 
+const allowContentUrl = inject<((url: string) => boolean) | undefined>("allowContentUrl", undefined);
+const markViews = inject<EditorOptions["editorProps"]["markViews"]>("markdownMarkViews", undefined);
 const props = withDefaults(defineProps<MarkdownProps>(), { active: true });
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const sourceMode = ref(false);
@@ -52,7 +55,7 @@ function rebuild() {
   try {
     lastMarkdown = props.modelValue;
     editor.value = new Editor({
-      extensions: markdownExtensions({ files: props.files, resource: { path: props.path || "" } }),
+      extensions: markdownExtensions({ files: props.files, resource: { path: props.path || "" } }, allowContentUrl),
       content: parseMarkdownContent(props.modelValue),
       editable: !locked.value,
       editorProps: {
@@ -73,6 +76,7 @@ function rebuild() {
         emit("update:modelValue", lastMarkdown);
       },
     });
+    if (markViews) editor.value.registerPlugin(new Plugin({ props: { markViews } }));
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "编辑器加载失败，可切换原文继续编辑";
   }

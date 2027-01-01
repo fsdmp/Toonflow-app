@@ -7,7 +7,7 @@
             {{ label }}
           </button>
         </nav>
-        <div class="marketLinks">
+        <div v-if="!demoMode" class="marketLinks">
           <el-button v-if="!publicWeb" tag="a" href="https://api.toonflow.net/console/plugIn" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconExternalLink">
             网页版市场
           </el-button>
@@ -24,7 +24,7 @@
         </form>
         <div class="marketActions">
           <el-button
-            v-if="!publicWeb"
+            v-if="!publicWeb && !demoMode"
             size="small"
             type="primary"
             plain
@@ -65,7 +65,7 @@
           </button>
         </div>
         <div class="filterOptions">
-          <div v-if="!publicWeb" class="personalFilters" role="group" aria-label="我的插件">
+          <div v-if="!publicWeb && !demoMode" class="personalFilters" role="group" aria-label="我的插件">
             <button class="filterButton" type="button" :aria-pressed="selectedType === 'collection'" @click="selectedType = 'collection'">收藏</button>
             <button class="filterButton" type="button" :aria-pressed="selectedType === 'my'" @click="selectedType = 'my'">我的</button>
           </div>
@@ -116,7 +116,7 @@
                 <component :is="pluginTypes[plugin.type].icon" :size="18" aria-hidden="true" />
                 <span class="pluginTitle">{{ plugin.displayName }}</span>
                 <a
-                  v-if="plugin.github"
+                  v-if="plugin.github && !demoMode"
                   class="repoLink"
                   :href="plugin.github"
                   target="_blank"
@@ -142,7 +142,7 @@
               <el-tag :type="pluginTypes[plugin.type].tagType" size="small">{{ pluginTypes[plugin.type].label }}</el-tag>
             </div>
           </div>
-          <p v-if="plugin.description" class="pluginDescription">{{ plugin.description }}</p>
+          <p v-if="plugin.description" class="pluginDescription">{{ productText(plugin.description) }}</p>
           <div v-if="isMarketTab && selectedType === 'my'" class="reviewStatus" :class="{ rejected: plugin.state === 2 }">
             <el-tag :type="plugin.state === 1 ? 'success' : plugin.state === 2 ? 'danger' : 'warning'" size="small" effect="plain">
               {{ plugin.state === 1 ? '已发布' : plugin.state === 2 ? '审核未通过' : '待审核' }}
@@ -151,7 +151,7 @@
           </div>
           <el-text v-if="plugin.loadError" type="danger" size="small">{{ plugin.loadError }}</el-text>
           <div v-if="plugin.author || plugin.version" class="pluginMeta">
-            <span v-if="plugin.author" class="pluginAuthor">{{ plugin.author }}</span>
+            <span v-if="plugin.author && !(demoMode && /^toonflow$/i.test(plugin.author))" class="pluginAuthor">{{ plugin.author }}</span>
             <span v-if="plugin.version" class="pluginVersion" type="info" size="small" effect="plain">v{{ plugin.version }}</span>
           </div>
           <div v-if="isMarketTab" class="pluginFooter" @click.stop>
@@ -348,7 +348,7 @@
             <el-tag :type="pluginTypes[selectedPlugin.type].tagType" size="small">{{ pluginTypes[selectedPlugin.type].label }}</el-tag>
             <span>{{ selectedPlugin.name }}</span>
             <span v-if="selectedPlugin.version">v{{ selectedPlugin.version }}</span>
-            <span v-if="selectedPlugin.author">{{ selectedPlugin.author }}</span>
+            <span v-if="selectedPlugin.author && !(demoMode && /^toonflow$/i.test(selectedPlugin.author))">{{ selectedPlugin.author }}</span>
           </div>
           <div v-if="selectedPlugin.tags?.length" class="detailLabels" aria-label="插件标签">
             <el-tag
@@ -360,7 +360,7 @@
               :style="getPluginTagStyle(tag.color)">{{ tag.text }}</el-tag>
           </div>
           <p v-if="selectedPlugin.description && selectedPlugin.id !== undefined" class="detailDescription">{{ selectedPlugin.description }}</p>
-          <messageMarkdown v-if="selectedPlugin.readme" :content="selectedPlugin.readme" />
+          <messageMarkdown v-if="selectedPlugin.readme" :content="productText(selectedPlugin.readme)" />
         </div>
       </el-dialog>
     </template>
@@ -368,6 +368,8 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
+import { productText } from "@toonflow/i18n";
 import { notifyPluginChange } from "@/lib/pluginChanges";
 import { translate } from "@toonflow/i18n/vue";
 import axios from "axios";
@@ -413,10 +415,13 @@ const tabs = {
   get localModels() { return translate("本地模型"); },
 } as const;
 const adminPlugins = computed(() => publicWeb.value && currentUser.value?.role === "admin");
-const visibleTabs = computed(() => !publicWeb.value ? tabs : adminPlugins.value
-  ? { installed: tabs.installed, localModels: tabs.localModels } : { installed: tabs.installed });
-const activeTab = ref<keyof typeof tabs>(publicWeb.value ? "installed" : "discover");
-const accountToken = computed(() => toonflowAccountToken.value);
+const visibleTabs = computed(() => {
+  if (demoMode) return { installed: tabs.installed, mcp: tabs.mcp, ffmpeg: tabs.ffmpeg, localModels: tabs.localModels };
+  if (!publicWeb.value) return tabs;
+  return adminPlugins.value ? { installed: tabs.installed, localModels: tabs.localModels } : { installed: tabs.installed };
+});
+const activeTab = ref<keyof typeof tabs>(publicWeb.value || demoMode ? "installed" : "discover");
+const accountToken = computed(() => demoMode ? "" : toonflowAccountToken.value);
 const canInstall = computed(() => !publicWeb.value || currentUser.value?.role === "admin");
 const isMarketTab = computed(() => activeTab.value === "discover");
 const marketPage = ref(1);

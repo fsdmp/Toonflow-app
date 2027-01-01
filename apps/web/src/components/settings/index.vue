@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch, type Component } from "vue";
 import { memberModules, tenantWeb } from "@/pages/multiTenant/modules";
@@ -111,7 +112,7 @@ const allSettingsPanels: SettingsPanel[] = [
 // 设置分类用独立的文案，不和登录框、表格里表示用户名的“账号”共用词条。
 const publicAccountPanel = { ...allSettingsPanels[0]!, get label() { return translate("我的账号"); } };
 const settingsPanels = computed(() => {
-  if (!publicWeb.value) return allSettingsPanels;
+  if (!publicWeb.value) return demoMode ? allSettingsPanels.filter(panel => panel.id !== "about") : allSettingsPanels;
   const panels = allSettingsPanels.filter(item => ["account", "general", "about"].includes(item.id))
     .map(item => item.id === "account" ? publicAccountPanel : item);
   for (const item of tenantPanels.value) {

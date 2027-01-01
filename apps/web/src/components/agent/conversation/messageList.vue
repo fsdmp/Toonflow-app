@@ -5,7 +5,10 @@
         <template #content>
           <section class="welcomeMessage" aria-label="开始新对话">
             <div class="welcomeHeader">
-              <span class="welcomeIcon" aria-hidden="true"><span class="welcomeLogo" :style="{ maskImage: `url(${logoUrl})` }" /></span>
+              <span class="welcomeIcon" aria-hidden="true">
+                <img v-if="demoMode" class="welcomeLogo" :src="brandLogo" alt="" />
+                <span v-else class="welcomeLogo" :style="{ maskImage: `url(${logoUrl})` }" />
+              </span>
               <div>
                 <p class="welcomeLabel">你好，我是 {{ brandName }} 助手</p>
                 <h3>从一个想法开始</h3>
@@ -98,7 +101,8 @@ import type { AgentToolCall } from "@toonflow/contracts/agent/types";
 import chatItem from "@tdesign-vue-next/chat/es/chat-item";
 import chatReasoning from "@tdesign-vue-next/chat/es/chat-reasoning";
 import messageMarkdown from "@/components/messageMarkdown.vue";
-import { brandName } from "@/stores/multiTenant";
+import { brandLogo, brandName } from "@/stores/multiTenant";
+import { demoMode } from "@/lib/demo";
 import attachmentList from "../attachmentList.vue";
 import mentionContent from "../mentionContent.vue";
 import { mentionPlainText } from "../mentionText";
@@ -285,7 +289,7 @@ const welcomeSuggestions = [
           .welcomeLogo {
             width: 28px;
             height: 28px;
-            background: currentColor;
+            &:not(img) { background: currentColor; }
             mask-size: contain;
             mask-position: center;
             mask-repeat: no-repeat;

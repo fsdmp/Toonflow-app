@@ -1,6 +1,7 @@
 import type { Request } from "express";
 import { Toonflow } from "./toonflow";
 import type { Channel } from "./types";
+export { demoCaptcha, demoLogin } from "./demo";
 
 const channels = new Map<string, Channel>([["toonflow", new Toonflow()]]);
 

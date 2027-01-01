@@ -42,6 +42,11 @@ const catalogs: Catalogs = { "zh-TW": zhTw, en, ja, ru, vi, th, ko, hi, id, ms, 
 let activeLocale: Locale = "zh-CN";
 const listeners = new Set<(locale: Locale) => void>();
 const formatters = new Map<string, IntlMessageFormat>();
+let productName = "";
+export function setProductName(name: string) { productName = name; }
+export function productText(text: string) {
+  return productName && text?.includes("Toonflow") ? text.replace(/(?<![\w/@.-])Toonflow\b(?![-/])/g, productName) : text;
+}
 
 export function normalizeLocale(value: unknown): Locale | undefined {
   if (typeof value !== "string") return;
@@ -93,7 +98,9 @@ export function translate(message: string | MessageDescriptor, values?: Record<s
   const id = typeof message === "string" ? message : message.id;
   const parameters = values ?? (typeof message === "string" ? undefined : message.values);
   const catalog = Object.hasOwn(dictionaries, language) ? dictionaries[language] : undefined;
-  const translated = catalog && Object.hasOwn(catalog, id) && typeof catalog[id] === "string" ? catalog[id] : id;
+  const template = catalog && Object.hasOwn(catalog, id) && typeof catalog[id] === "string" ? catalog[id] : id;
+  // 仅替换界面模板里的产品名，插值中的用户内容、路径和配置维持原样。
+  const translated = productText(template);
   if (!parameters || !Object.keys(parameters).length) return translated;
   const format = (text: string) => {
     const cacheKey = `${language}\0${text}`;

@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
 import { locale, translate } from "@toonflow/i18n/vue";
 import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { ElMessage, type InputInstance } from "element-plus";
@@ -137,7 +138,7 @@ onActivated(() => { shown.value = true; });
 onDeactivated(() => { shown.value = false; });
 
 onMounted(() => {
-  watch(() => !publicWeb.value || tenantCommunity.value, (available, _, onCleanup) => {
+  watch(() => !demoMode && (!publicWeb.value || tenantCommunity.value), (available, _, onCleanup) => {
     exploreProjects.value = [];
     selectedProjectId.value = "";
     if (!available) return;

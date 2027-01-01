@@ -41,7 +41,7 @@
       </el-dropdown>
     </nav>
     <template #actions>
-      <el-popover v-if="!publicWeb" trigger="click" placement="bottom-end" title="微信扫码加群或洽谈商务合作" :width="236">
+      <el-popover v-if="!publicWeb && !demoMode" trigger="click" placement="bottom-end" title="微信扫码加群或洽谈商务合作" :width="236">
         <template #reference>
           <button type="button" class="actionButton">加入交流群</button>
         </template>
@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";

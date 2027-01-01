@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="reelLime" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop stop-color="#E2FF55"/>
+      <stop offset=".5" stop-color="#D1FE17"/>
+      <stop offset="1" stop-color="#A8F51D"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#reelLime)" d="M148 4H364C466 4 508 46 508 148V364C508 466 466 508 364 508H148C46 508 4 466 4 364V148C4 46 46 4 148 4Z"/>
+  <path fill="#0F1113" fill-rule="evenodd" d="M76 188L125 115Q138 96 161 96H390C425 96 440 129 419 157L294 324H436L387 397Q374 416 351 416H122C87 416 72 383 93 355L218 188Z M228 216Q228 205 238 210L311 250Q322 256 311 262L238 302Q228 307 228 296Z"/>
+</svg>

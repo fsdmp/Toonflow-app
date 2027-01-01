@@ -228,9 +228,10 @@
 
 <script setup lang="ts">
 import { translate } from "@toonflow/i18n/vue";
-import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, watch } from "vue";
 import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElInput, ElMessage, ElMessageBox, ElPopover, ElTooltip, type InputInstance } from "element-plus";
 import { Editor, EditorContent } from "@tiptap/vue-3";
+import { Plugin } from "@tiptap/pm/state";
 import type { ChainedCommands, EditorOptions } from "@tiptap/core";
 import type { MarkdownEditorContext } from "./index";
 import markdownExtensions, { parseMarkdownContent, resolveDocumentPath, serializeBlocks } from "./markdownExtensions";
@@ -288,8 +289,10 @@ let imageQueue = Promise.resolve();
 const searchVisible = ref(false);
 const searchTerm = ref("");
 const searchInput = ref<InputInstance>();
+const allowContentUrl = inject<((url: string) => boolean) | undefined>("allowContentUrl", undefined);
+const markViews = inject<EditorOptions["editorProps"]["markViews"]>("markdownMarkViews", undefined);
 const editorOptions: Partial<EditorOptions> = {
-  extensions: markdownExtensions(props.context),
+  extensions: markdownExtensions(props.context, allowContentUrl),
   contentType: "html",
   editable: !props.context.loading,
   onUpdate({ editor: currentEditor }) {
@@ -341,7 +344,10 @@ watch([() => props.context.text, () => props.context.active, () => props.context
   // ACT: 可见富文本仍同步解析完整正文，确保输入前没有陈旧副本；大文档默认原文，手动开启富文本仍有全文解析成本。
   if (!editor.value || displayedBody !== body) {
     if (editor.value) editor.value.commands.setContent(parseMarkdownContent(body), { contentType: "html", emitUpdate: false });
-    else editor.value = new Editor({ ...editorOptions, content: parseMarkdownContent(body) });
+    else {
+      editor.value = new Editor({ ...editorOptions, content: parseMarkdownContent(body) });
+      if (markViews) editor.value.registerPlugin(new Plugin({ props: { markViews } }));
+    }
     sourceBlocks = captureSourceBlocks(body, serializeBlocks(editor.value));
   }
   displayedBody = body;

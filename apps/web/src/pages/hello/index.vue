@@ -43,8 +43,9 @@
     <div class="artPanel" aria-hidden="true">
       <bg class="artBg" />
       <div class="artBrand">
-        <span class="artLogo" v-html="logoSvg" />
-        <span class="artName">Toonflow</span>
+        <img v-if="demoMode" class="artLogo" :src="brandLogo" alt="" />
+        <span v-else class="artLogo" v-html="logoSvg" />
+        <span class="artName">{{ brandName }}</span>
       </div>
     </div>
     <mobileConnect v-model="mobileConnectVisible" />
@@ -57,7 +58,8 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { IconArrowLeft, IconDevices } from "@tabler/icons-vue";
 import { customProviders, toonflowAccountToken } from "@/stores/settings";
-import { publicWeb } from "@/stores/multiTenant";
+import { brandLogo, brandName, publicWeb } from "@/stores/multiTenant";
+import { demoMode } from "@/lib/demo";
 import { useHelloStore } from "@/stores/hello";
 import anonymousData from "@/lib/anonymousData";
 import logoSvg from "@toonflow/assets/logo.svg?raw";
@@ -70,7 +72,7 @@ const languageModel = defineAsyncComponent(() => import("@/components/settings/p
 const mobileConnect = defineAsyncComponent(() => import("@/components/mobileConnect.vue"));
 const mobileConnectVisible = ref(false);
 const view = ref<"welcome" | "custom">("welcome");
-const loggedIn = ref(!!toonflowAccountToken.value);
+const loggedIn = ref(!demoMode && !!toonflowAccountToken.value);
 const saving = ref(false);
 const router = useRouter();
 const hello = useHelloStore();

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { defaultUiSettings, resolveUiSettings } from "@/lib/appearance";
+import { demoLanguage, demoMode } from "@/lib/demo";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import { ElMessage } from "element-plus";
@@ -68,9 +69,16 @@ export function followSiteDefaults(fields: { group: "ui" | "general"; key: strin
   settings.value = next;
 }
 
-export const uiSettings = computed(() => resolveUiSettings(effectiveSettings("ui")));
+export const uiSettings = computed(() => resolveUiSettings({
+  ...effectiveSettings("ui"), ...(demoMode && { language: demoLanguage.value }),
+}));
 
 export function updateUiSettings(patch: Partial<typeof defaultUiSettings>) {
+  if (demoMode && patch.language) {
+    demoLanguage.value = patch.language;
+    localStorage.setItem("demoLanguage", patch.language);
+    return;
+  }
   const current = settings.value.ui;
   settings.value = { ...settings.value, ui: { ...(current && typeof current === "object" && !Array.isArray(current) ? current : {}), ...patch } };
 }

@@ -2,19 +2,19 @@
   <div class="accountPanel">
     <div v-if="account" class="overview" :aria-busy="overviewLoading">
       <section class="profileCard" aria-label="当前账户">
-        <div class="profileIcon"><img :src="logoUrl" alt="Toonflow" /></div>
+        <div class="profileIcon"><img :class="{ customLogo }" :src="brandLogo" :alt="brandName" /></div>
         <div class="profileInfo">
           <h3>{{ account.nickname || "Toonflow 账号" }}</h3>
           <p v-if="account.contact">{{ account.contact }}</p>
         </div>
         <div class="profileActions">
-          <el-button tag="a" href="https://api.toonflow.net/console/preview" target="_blank" rel="noopener noreferrer" text type="primary" :icon="IconExternalLink">更多账号信息</el-button>
-          <el-button text :icon="IconRefresh" :loading="overviewLoading" :disabled="loggingOut" @click="refreshAccount">刷新</el-button>
+          <el-button v-if="!demoMode" tag="a" href="https://api.toonflow.net/console/preview" target="_blank" rel="noopener noreferrer" text type="primary" :icon="IconExternalLink">更多账号信息</el-button>
+          <el-button v-if="!demoMode" text :icon="IconRefresh" :loading="overviewLoading" :disabled="loggingOut" @click="refreshAccount">刷新</el-button>
           <el-button text type="danger" :icon="IconLogout" :loading="loggingOut" @click="logout">退出登录</el-button>
         </div>
       </section>
 
-      <div class="accountTabs">
+      <div v-if="!demoMode" class="accountTabs">
         <el-segmented v-model="accountTab" class="tabSwitch" :options="accountOptions" ariaLabel="账号页面" />
         <div v-show="accountTab === 'overview'" class="overviewContent">
           <el-alert v-if="overviewError" :title="overviewError" type="error" :closable="false" showIcon />
@@ -95,9 +95,9 @@
     <section v-else class="authSection" aria-label="登录与注册">
       <div class="authContent">
         <header class="authHeader">
-          <div class="authLogo"><img :src="logoUrl" alt="Toonflow" /></div>
+          <div class="authLogo"><img :class="{ customLogo }" :src="brandLogo" :alt="brandName" /></div>
           <div class="authInfo">
-            <h3>Toonflow</h3>
+            <h3>{{ brandName }}</h3>
             <p>登录后直接使用 Toonflow</p>
           </div>
           <el-segmented v-model="authTab" class="authTabs" :options="authOptions" :disabled="submitting" block aria-label="登录或注册" />
@@ -119,7 +119,7 @@
             </div>
           </el-form-item>
           <div class="authActions">
-            <el-button link type="primary" @click="forgotPasswordVisible = true">忘记密码</el-button>
+            <el-button link type="primary" :disabled="demoMode" @click="forgotPasswordVisible = true">忘记密码</el-button>
             <el-button class="submitButton" type="primary" nativeType="submit" :loading="submitting" :disabled="!loginReady">登录</el-button>
           </div>
         </el-form>
@@ -155,9 +155,10 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { translate } from "@toonflow/i18n/vue";
 import { IconChartBar, IconCreditCard, IconExternalLink, IconGift, IconLogout, IconRefresh, IconWallet } from "@tabler/icons-vue";
-import logoUrl from "@toonflow/assets/logo.svg";
+import { demoAccount, demoMode, setDemoAccount } from "@/lib/demo";
 import type { Captcha, Login, PreviewData, UsageStatistics } from "@toonflow/contracts/channel";
 import http from "@/lib/http";
+import { brandLogo, brandName, customLogo } from "@/stores/multiTenant";
 import { refreshToonflowProvider, saveSettings, settings, toonflowProviderError, toonflowProviderLoading } from "@/stores/settings";
 import smsCodeButton from "./smsCodeButton.vue";
 import forgotPasswordDialog from "./forgotPasswordDialog.vue";
@@ -173,8 +174,10 @@ type AccountData = {
 };
 
 const props = withDefaults(defineProps<{ visible?: boolean }>(), { visible: true });
+const loginHeaders = demoMode ? { "x-toonflow-demo": "1" } : undefined;
 const emit = defineEmits<{ loggedIn: [] }>();
 const account = computed<AccountData | null>(() => {
+  if (demoMode) return demoAccount.value ? { nickname: demoAccount.value } : null;
   const saved = settings.value.toonflowAccount as Partial<Login> | null | undefined;
   if (!saved || typeof saved.token !== "string" || !saved.token.trim()
     || typeof saved.info?.userName !== "string" || typeof saved.info.phone !== "string") return null;
@@ -182,7 +185,7 @@ const account = computed<AccountData | null>(() => {
 });
 const accountToken = computed(() => {
   const saved = settings.value.toonflowAccount as Partial<Login> | null | undefined;
-  return account.value && typeof saved?.token === "string" ? saved.token.trim() : "";
+  return !demoMode && account.value && typeof saved?.token === "string" ? saved.token.trim() : "";
 });
 const accountTab = ref("overview");
 const catalog = ref<InstanceType<typeof modelCatalog>>();
@@ -209,7 +212,7 @@ const trendData = computed(() => {
 let previewRequest: AbortController | undefined;
 let usageRequest: AbortController | undefined;
 const authTab = ref("login");
-const authOptions = [{ label: "登录", value: "login" }, { label: "注册", value: "register" }];
+const authOptions = [{ label: "登录", value: "login" }, { label: "注册", value: "register", disabled: demoMode }];
 const loginForm = reactive({ account: "", password: "", captcha: "" });
 const registerForm = reactive({ phone: "", nickname: "", password: "", confirmPassword: "", verificationCode: "" });
 const captchaImage = ref("");
@@ -310,8 +313,15 @@ async function refreshCaptcha() {
   originalCaptcha.value = "";
   loginForm.captcha = "";
   try {
-    const result = await http<Captcha>({ method: "GET", url: "/api/channel/user/getCaptcha", signal: request.signal });
+    const result = await http<Captcha & { userName?: string; password?: string }>({
+      method: "GET", url: "/api/channel/user/getCaptcha", headers: loginHeaders, signal: request.signal,
+    });
     if (request.signal.aborted) return;
+    if (demoMode) {
+      if (!result.userName || !result.password) throw new Error("获取图形验证码失败");
+      loginForm.account = result.userName;
+      loginForm.password = result.password;
+    }
     captchaImage.value = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`;
     originalCaptcha.value = result.captcha;
   } catch (error) {
@@ -327,15 +337,18 @@ async function submitLogin() {
   authRequest = request;
   submitting.value = true;
   try {
-    const result = await http<Login>({
-      method: "POST", url: "/api/channel/user/login", signal: request.signal,
+    const result = await http<Login | { userName: string }>({
+      method: "POST", url: "/api/channel/user/login", headers: loginHeaders, signal: request.signal,
       data: {
         userName: loginForm.account.trim(), password: loginForm.password,
         captcha: loginForm.captcha.trim(), originalCaptcha: originalCaptcha.value,
       },
     });
-    const saved = await saveSettings(() => request.signal.aborted ? undefined : { toonflowAccount: result });
-    if (saved && !request.signal.aborted) {
+    if (request.signal.aborted) return;
+    if ("token" in result) {
+      if (!await saveSettings(() => request.signal.aborted ? undefined : { toonflowAccount: result })) return;
+    } else setDemoAccount(result.userName);
+    if (!request.signal.aborted) {
       ElMessage.success("登录成功");
       emit("loggedIn");
     }
@@ -379,7 +392,8 @@ async function logout() {
   if (loggingOut.value) return;
   loggingOut.value = true;
   try {
-    await saveSettings(() => ({ toonflowAccount: null }));
+    if (demoMode) setDemoAccount(null);
+    else await saveSettings(() => ({ toonflowAccount: null }));
     ElMessage.success("已退出登录");
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "退出登录失败");
@@ -469,7 +483,7 @@ onBeforeUnmount(() => {
           height: 34px;
           object-fit: contain;
 
-          .dark & { filter: invert(1); }
+          .dark &:not(.customLogo) { filter: invert(1); }
         }
       }
 
@@ -600,7 +614,7 @@ onBeforeUnmount(() => {
             height: 32px;
             object-fit: contain;
 
-            .dark & { filter: invert(1); }
+            .dark &:not(.customLogo) { filter: invert(1); }
           }
         }
 

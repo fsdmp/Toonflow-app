@@ -23,7 +23,7 @@
               <span v-if="item.owner"><span>插件</span> · <bdi>{{ item.owner.name }}</bdi></span>
               <span v-if="item.id === 'onnxRuntime' && item.fileName" dir="ltr">{{ platformLabel }}</span>
               <span v-if="item.size" dir="ltr">{{ formatModelSize(item.size) }}</span>
-              <a v-if="!item.remoteAvailable && currentSource(item) && item.fileName" :href="currentSource(item)?.url" target="_blank" rel="noopener noreferrer" :aria-label="translate('下载') + ' ' + item.fileName">
+              <a v-if="!demoMode && !item.remoteAvailable && currentSource(item) && item.fileName" :href="currentSource(item)?.url" target="_blank" rel="noopener noreferrer" :aria-label="translate('下载') + ' ' + item.fileName">
                 <bdi>{{ item.fileName }}</bdi><icon-external-link :size="12" aria-hidden="true" />
               </a>
             </div>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
 import { computed, reactive, ref } from "vue";
 import { IconDownload, IconRefresh, IconUpload } from "@tabler/icons-vue";
 import { translate } from "@toonflow/i18n/vue";

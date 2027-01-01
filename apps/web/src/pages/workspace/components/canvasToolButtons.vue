@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { demoMode } from "@/lib/demo";
 import { markMessages, translate } from "@toonflow/i18n/vue";
 import { computed, ref, watch } from "vue";
 import { IconPointer, IconHandStop, IconMarquee2, IconPlus, IconSearch, IconLibraryPhoto, IconHelp, IconBook, IconBug, IconBrandWechat, IconBriefcase } from "@tabler/icons-vue";
@@ -76,7 +77,7 @@ const currentTool = computed(() => canvasTools[selectedTool.value]);
 const toolHint = computed(() => `${translate(currentTool.value.label)} → ${translate(canvasTools[currentTool.value.next].label)}`);
 
 // 帮助菜单里都是 Toonflow 官方的教程、反馈表、交流群与商务合作；多租户站点有自己的名称与标识，不显示帮助按钮。
-const hasHelp = computed(() => !publicWeb.value && props.buttons.includes("help"));
+const hasHelp = computed(() => !demoMode && !publicWeb.value && props.buttons.includes("help"));
 const helpVisible = ref(false);
 const contactVisible = ref(false);
 const contactType = ref<"community" | "business">("community");

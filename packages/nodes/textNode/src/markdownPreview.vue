@@ -6,11 +6,12 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { inject, onBeforeUnmount, ref, watch } from "vue";
 import { loadMarkdownImage, markdownDom, resolveMarkdownPath, type MarkdownProps } from "./markdownContent";
 
 const props = withDefaults(defineProps<MarkdownProps>(), { active: true });
 const content = ref<HTMLElement>();
+const allowContentUrl = inject<((url: string) => boolean) | undefined>("allowContentUrl", undefined);
 const error = ref("");
 let frame: number | undefined;
 let releases: (() => void)[] = [];
@@ -35,8 +36,16 @@ watch([content, () => props.modelValue, () => props.path, () => props.files, () 
     const nextReleases: (() => void)[] = [];
     try {
       const dom = markdownDom(props.modelValue);
+      if (allowContentUrl) {
+        for (const attr of ["href", "src", "poster"]) {
+          for (const element of dom.querySelectorAll(`[${attr}]`)) {
+            if (!allowContentUrl(element.getAttribute(attr)!)) element.removeAttribute(attr);
+          }
+        }
+        for (const element of dom.querySelectorAll("[srcset]")) element.removeAttribute("srcset");
+      }
       for (const checkbox of dom.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) checkbox.disabled = true;
-      for (const image of dom.querySelectorAll<HTMLImageElement>("img")) nextReleases.push(loadMarkdownImage(image, image.getAttribute("src") || "", props.path || "", props.files));
+      for (const image of dom.querySelectorAll<HTMLImageElement>("img[src]")) nextReleases.push(loadMarkdownImage(image, image.getAttribute("src") || "", props.path || "", props.files));
       // 新批次先持有图片，再释放旧预览，避免同一路径的共享缓存归零后重取。
       clearPreview();
       element.replaceChildren(...dom.childNodes);

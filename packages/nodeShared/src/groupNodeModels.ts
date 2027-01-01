@@ -1,4 +1,5 @@
 import type { Ref } from "vue";
+import { translate } from "@toonflow/i18n/vue";
 import type { NodeAiModel } from "@toonflow/nodes-scaffold/nodeAi";
 
 // 多租户站点名称，单机为空。节点是独立构建的，读不到宿主的 store，由宿主 stores/multiTenant 把它（响应式）挂在这个全局键上。
@@ -11,6 +12,7 @@ export function getPlatformName() {
 
 // 多租户平台模型的供应商名（分组名、费用提醒标题）用站点名称，不用目录里固定的名称。
 export function getNodeProviderLabel(model: Pick<NodeAiModel, "providerId" | "providerLabel">) {
+  if (model.providerId.toLowerCase() === "toonflow") return translate(model.providerLabel);
   return model.providerId === "multiTenant" && getPlatformName() || model.providerLabel;
 }
 

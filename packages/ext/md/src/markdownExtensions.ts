@@ -68,7 +68,7 @@ export function parseMarkdownContent(text: string): string {
   return dom.innerHTML;
 }
 
-export default function markdownExtensions(context: { files?: MarkdownFiles; resource: { path: string } }) {
+export default function markdownExtensions(context: { files?: MarkdownFiles; resource: { path: string } }, allowContentUrl?: (url: string) => boolean) {
   const workspaceImage = Image.configure({ inline: true }).extend({
     addNodeView() {
       return ({ node }) => {
@@ -81,7 +81,8 @@ export default function markdownExtensions(context: { files?: MarkdownFiles; res
           if (source === current.attrs.src) return;
           source = current.attrs.src;
           release();
-          release = loadMarkdownImage(element, source || "", context.resource.path, context.files);
+          if (source && allowContentUrl && !allowContentUrl(source)) element.removeAttribute("src");
+          else release = loadMarkdownImage(element, source || "", context.resource.path, context.files);
         };
         render(node);
         return {
@@ -123,8 +124,9 @@ export function serializeBlocks(editor: Editor): string[] {
   const serializer = DOMSerializer.fromSchema(editor.schema);
   return (snapshot.content || []).map((node, index) => {
     if (!needsHtml(node)) return editor.markdown!.renderNodeToMarkdown(node, snapshot, index).replace(/^\n+|\n+$/g, "");
-    const element = document.createElement("div");
-    element.append(serializer.serializeNode(editor.schema.nodeFromJSON(node)));
+    // 使用未激活的文档，序列化原始图片地址时不会触发加载。
+    const element = document.createElement("template");
+    element.content.append(serializer.serializeNode(editor.schema.nodeFromJSON(node), { document: element.content.ownerDocument }));
     return element.innerHTML.replaceAll("\n", "&#10;");
   });
 }
