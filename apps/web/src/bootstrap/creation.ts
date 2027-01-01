@@ -1,4 +1,5 @@
 import { createApp, defineAsyncComponent, h, type App } from "vue";
+import { productText } from "@toonflow/i18n";
 import { createPinia } from "pinia";
 import { createPersistedState } from "pinia-plugin-persistedstate";
 import type { UserSession } from "@toonflow/multi-tenant-scaffold/member/types";
@@ -40,6 +41,7 @@ export async function createCreationApp(session: UserSession): Promise<App<Eleme
     app.provide("allowContentUrl", localContentUrl);
     app.provide("fixedTextModel", demoTextModel);
     app.provide("fixedMediaProvider", demoMediaProvider);
+    app.provide("productText", productText);
     app.provide("markdownMarkViews", { link: localLinkView });
   }
   // 节点插件不能引用宿主组件：节点播放器全屏时用的全局播放器从这里取，用到时才加载。

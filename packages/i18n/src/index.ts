@@ -45,7 +45,7 @@ const formatters = new Map<string, IntlMessageFormat>();
 let productName = "";
 export function setProductName(name: string) { productName = name; }
 export function productText(text: string) {
-  return productName && text?.includes("Toonflow") ? text.replace(/(?<![\w/@.-])Toonflow\b(?![-/])/g, productName) : text;
+  return productName && text ? text.replace(/(?<![\w/@.-])toonflow\b(?![-/])/gi, productName) : text;
 }
 
 export function normalizeLocale(value: unknown): Locale | undefined {
