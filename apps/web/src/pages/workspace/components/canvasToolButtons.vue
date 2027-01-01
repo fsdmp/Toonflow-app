@@ -15,7 +15,7 @@
         <icon-search :size="16" aria-hidden="true" />
       </el-button>
     </el-tooltip>
-    <el-tooltip v-else-if="button === 'assets' && hasCanvas && !publicWeb" :content="assetsVisible ? '关闭素材库' : '打开素材库'" :placement="placement" :showArrow="false" :hideAfter="0" :enterable="false" :triggerKeys="[]">
+    <el-tooltip v-else-if="button === 'assets' && hasCanvas && (!publicWeb || memberDemo)" :content="assetsVisible ? '关闭素材库' : '打开素材库'" :placement="placement" :showArrow="false" :hideAfter="0" :enterable="false" :triggerKeys="[]">
       <el-button class="toolButton" text :type="assetsVisible ? 'primary' : 'default'" :aria-pressed="assetsVisible" aria-label="素材库" @click="assetsVisible = !assetsVisible">
         <icon-library-photo :size="16" aria-hidden="true" />
       </el-button>
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { demoMode } from "@/lib/demo";
+import { demoMode, memberDemo } from "@/lib/demo";
 import { markMessages, translate } from "@toonflow/i18n/vue";
 import { computed, ref, watch } from "vue";
 import { IconPointer, IconHandStop, IconMarquee2, IconPlus, IconSearch, IconLibraryPhoto, IconHelp, IconBook, IconBug, IconBrandWechat, IconBriefcase } from "@tabler/icons-vue";

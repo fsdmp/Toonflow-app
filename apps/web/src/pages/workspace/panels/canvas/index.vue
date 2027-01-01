@@ -123,6 +123,9 @@
       <nodeSearch ref="nodeSearchRef" :disabled="!active || settingsVisible || !canvasId || !project?.directory" />
       <collabOverlay v-if="collab.room && canvasId" :canvasId="canvasId" :clients="collab.room.clients" />
     </vue-flow>
+    <el-dialog v-if="memberDemo && project" v-model="assetsVisible" title="素材库" width="min(1100px, 90vw)" alignCenter appendToBody destroyOnClose>
+      <projectAssets v-if="assetsVisible" :directory="project.directory" />
+    </el-dialog>
     <el-dialog v-if="!publicWeb" :modelValue="!!(assetSelection || assetPick)" class="referenceAssetDialog" title="全局素材库" width="min(1200px, 88vw)" alignCenter appendToBody destroyOnClose @update:modelValue="finishAssetSelection(); finishAssetPick()">
       <assetLibrary :modelValue="!!(assetSelection || assetPick)" expanded :canSelect="canSelectAsset" :selecting="assetSelecting"
         :accept="assetPick?.accept" :selectionOrder="selectionOrder" @select="selectAsset" />
@@ -201,6 +204,8 @@ import canvasControls from "./components/canvasControls.vue";
 import canvasEmpty from "./components/canvasEmpty.vue";
 import canvasViewportHint from "./components/canvasViewportHint.vue";
 import assetLibrary from "./components/assetLibrary.vue";
+import projectAssets from "@/components/projectAssets.vue";
+import { memberDemo } from "@/lib/demo";
 import groupNode from "./components/groupNode.vue";
 import selectionToolbar from "./components/selectionToolbar.vue";
 import nodeSearch from "./components/nodeSearch.vue";

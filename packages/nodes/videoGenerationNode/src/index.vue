@@ -95,7 +95,7 @@
         <teleport :to="promptEditor?.footerTarget || 'body'" :disabled="!promptEditor?.footerTarget">
           <div class="promptFooter">
             <modelSelect
-              v-if="selectedModel?.providerId !== fixedMediaProvider"
+              v-if="selectedModel?.providerId !== fixedMediaProvider && !(memberDemo && selectedModel && models.length === 1)"
               modelType="video"
               :empty="!models.length"
               :modelValue="selectedModel ? data.model : ''"
@@ -528,6 +528,7 @@ const ratioOptions = computed(() => getVideoRatios(selectedModel.value?.duration
 useModelForm(data, selectedModel);
 const modelMemory = useModelMemory("video", data, ["duration", "resolution", "ratio", "generateAudio"]);
 const fixedMediaProvider = inject("fixedMediaProvider", ref(""));
+const memberDemo = inject("memberDemo", false);
 const selectedMode = computed(() => selectedModel.value?.mode?.find((item) => JSON.stringify(item) === data.value.mode) as NodeVideoRequest["mode"]);
 const frameMode = computed(() => ["startEndRequired", "endFrameOptional", "startFrameOptional"].includes(String(selectedMode.value)));
 const mediaCounts = computed(() => ({
@@ -609,7 +610,7 @@ watch([selectedModel, () => data.value.duration, () => data.value.resolution, ()
   const durations = getDurations(choice);
   // 重拍的时长跟随当前片段，只用来筛选可选的分辨率和比例。
   if (data.value.retake) data.value.duration = requestDuration(clipLength.value, choice) ?? durations[0];
-  else if (!durations.includes(data.value.duration!)) data.value.duration = choice.providerId === fixedMediaProvider.value && durations.includes(5) ? 5 : durations[0];
+  else if (!durations.includes(data.value.duration!)) data.value.duration = (memberDemo || choice.providerId === fixedMediaProvider.value) && durations.includes(5) ? 5 : durations[0];
   const { resolution, ratio } = getOutputSettings(choice, data.value.duration);
   data.value.resolution = resolution;
   data.value.ratio = ratio;

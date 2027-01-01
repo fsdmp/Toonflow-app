@@ -4,12 +4,23 @@ import { actualPlatform, hideTitleBar } from "./platform";
 
 // 单机网页演示开关。关闭后沿用原登录、品牌和语言设置。
 const demoEnabled = true;
+const memberDemoEnabled = true;
+export let memberDemo = false;
+export const demoDisplay = () => demoMode || memberDemo;
 export const demoName = "Zhuoxi Reel";
 export let demoMode = false;
 export const demoLocales = ["ms", "en", "zh-CN"].map(code => supportedLocales.find(item => item.code === code)!);
 export const demoLanguage = ref("ms");
 // null 表示尚未完成引导，空字符串表示选择了“稍后配置”。
 export const demoAccount = ref<string | null>(null);
+
+// 成员只复用展示规则，身份、偏好和模型始终由站点提供。
+export function startMemberDemo(siteName: string) {
+  if (!memberDemoEnabled || actualPlatform.isDesktop || actualPlatform.isMobile) return;
+  memberDemo = true;
+  hideTitleBar();
+  setProductName(siteName);
+}
 
 export function setDemoAccount(name: string | null) {
   if (name === null) sessionStorage.removeItem("demoAccount");

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!demoTextModel" class="modelPopover">
+  <div v-if="!demoTextModel && !(memberDemo && selectedModelChoice && modelChoices.length === 1)" class="modelPopover">
     <el-popover
       v-model:visible="visible"
       trigger="click"
@@ -66,6 +66,7 @@ import { getNodeProviderLabel } from "@toonflow/node-shared/groupNodeModels";
 import type { ThinkingLevel } from "@toonflow/contracts/modelReasoning";
 import { demoTextModel, missingModelHint, modelChoices, modelChoicesLoading, modelChoicesStatus, refreshModelChoices, toonflowAccountToken } from "@/stores/settings";
 import { publicWeb } from "@/stores/multiTenant";
+import { memberDemo } from "@/lib/demo";
 import { demoMode } from "@/lib/demo";
 import modelLoginGuide from "./modelLoginGuide.vue";
 

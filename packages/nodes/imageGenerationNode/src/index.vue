@@ -61,7 +61,7 @@
         <teleport :to="promptEditor?.footerTarget || 'body'" :disabled="!promptEditor?.footerTarget">
           <div class="promptFooter">
             <modelSelect
-              v-if="editor?.mode !== 'inpaint' && selectedModel?.providerId !== fixedMediaProvider"
+              v-if="editor?.mode !== 'inpaint' && selectedModel?.providerId !== fixedMediaProvider && !(memberDemo && selectedModel && models.length === 1)"
               modelType="image"
               :empty="!models.length"
               :modelValue="selectedModel ? data.model : ''"
@@ -217,6 +217,7 @@ let modelsRefreshPending = false;
 const selectedModel = useNodeModelSelection(models, computed({ get: () => data.value.model, set: value => { data.value.model = value; } }));
 const modelMemory = useModelMemory("image", data, ["size", "ratio"]);
 const fixedMediaProvider = inject("fixedMediaProvider", ref(""));
+const memberDemo = inject("memberDemo", false);
 const { sizeOptions, ratioOptions } = useImageModelForm(data, selectedModel);
 const modelGroups = computed(() => groupNodeModels(models.value));
 const generationPrompt = computed(() =>

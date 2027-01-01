@@ -18,15 +18,15 @@
           <component :is="section.icon" :size="18" aria-hidden="true" />
           <span class="sidebarText">{{ translate(section.label) }}</span>
         </button>
-        <button v-if="!publicWeb" class="sidebarItem" :class="{ active: activeSection === 'assets' }" type="button" :aria-current="activeSection === 'assets' ? 'page' : undefined" aria-label="素材库" title="素材库" @click="showSection('assets')">
+        <button v-if="!publicWeb || memberDemo" class="sidebarItem" :class="{ active: activeSection === 'assets' }" type="button" :aria-current="activeSection === 'assets' ? 'page' : undefined" aria-label="素材库" title="素材库" @click="showSection('assets')">
           <icon-library-photo :size="18" aria-hidden="true" />
           <span class="sidebarText">素材库</span>
         </button>
-        <button v-if="!publicWeb" class="sidebarItem" :class="{ active: activeSection === 'pluginMarket' }" type="button" :aria-current="activeSection === 'pluginMarket' ? 'page' : undefined" aria-label="插件市场" title="插件市场" @click="showSection('pluginMarket')">
+        <button v-if="!publicWeb || memberDemo" class="sidebarItem" :class="{ active: activeSection === 'pluginMarket' }" type="button" :aria-current="activeSection === 'pluginMarket' ? 'page' : undefined" aria-label="插件市场" title="插件市场" @click="showSection('pluginMarket')">
           <icon-building-store :size="18" aria-hidden="true" />
           <span class="sidebarText">插件市场</span>
         </button>
-        <hr v-if="!publicWeb" class="sidebarDivider" />
+        <hr v-if="!publicWeb || memberDemo" class="sidebarDivider" />
         <button v-if="trumanAvailable" class="sidebarItem" :class="{ active: activeSection === 'trumanMap' }" type="button" :aria-current="activeSection === 'trumanMap' ? 'page' : undefined" aria-label="白模预演 TrumanMap" title="白模预演 TrumanMap" @click="showSection('trumanMap')">
           <icon-cube :size="18" aria-hidden="true" />
           <span class="sidebarText">白模预演</span>
@@ -48,7 +48,7 @@
         <homeAccount :collapsed="sidebarCollapsed" @openSettings="settingsVisible = true" @openAccount="settingsDialog?.openPanel('account')" @openUpdate="settingsDialog?.openPanel('about')" @openDeviceLink="mobileConnectVisible = true" />
       </div>
     </aside>
-    <el-scrollbar v-show="activeSection !== 'assets'" ref="pageScroll" class="pageScroll" @scroll="backgroundScrollTop = $event.scrollTop">
+    <el-scrollbar v-show="publicWeb || activeSection !== 'assets'" ref="pageScroll" class="pageScroll" @scroll="backgroundScrollTop = $event.scrollTop">
       <div class="pageBody">
         <el-main class="pageContent">
           <homePage v-show="activeSection === 'home'" :disabled="creating || opening" :loading="creating" @create="createProject" @open="openProject" @showSection="showSection" />
@@ -60,7 +60,8 @@
             </template>
           </component>
           <explorePage v-if="communityAvailable" v-show="activeSection === 'explore'" :scrollElement="pageScroll?.wrapRef" />
-          <section v-if="!publicWeb && activeSection === 'pluginMarket'" class="marketPage" aria-labelledby="marketTitle">
+          <projectAssets v-if="memberDemo && pageActive && activeSection === 'assets'" @create="createProject()" />
+          <section v-if="(!publicWeb || memberDemo) && activeSection === 'pluginMarket'" class="marketPage" aria-labelledby="marketTitle">
             <h2 id="marketTitle">插件市场</h2>
             <pluginMarket />
           </section>
@@ -77,12 +78,13 @@
 </template>
 
 <script setup lang="ts">
-import { demoMode } from "@/lib/demo";
+import { demoMode, memberDemo } from "@/lib/demo";
 import { translate } from "@toonflow/i18n/vue";
 import axios from "axios";
 import { computed, defineAsyncComponent, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import { useSceneNode } from "./pages/trumanMap/sceneNode";
-import { useTenantFeature, useTenantItems } from "@/pages/multiTenant/tenantUi";
+import { useTenantItems } from "@/pages/multiTenant/tenantUi";
+import { useCommunityAvailable } from "./pages/explore/publication";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, type ScrollbarInstance } from "element-plus";
 import { IconHome, IconCompass, IconFolder, IconPuzzle } from "@tabler/icons-vue";
@@ -127,8 +129,7 @@ const tenantPage = computed(() => tenantPages.value.find(page => page.key === ac
 watch(tenantPage, (page, previous) => {
   if (previous && !page && activeSection.value === previous.key) showSection("home");
 });
-const tenantCommunity = useTenantFeature("home.community");
-const communityAvailable = computed(() => !demoMode && (!publicWeb.value || tenantCommunity.value));
+const communityAvailable = useCommunityAvailable();
 const scenePage = ref<InstanceType<typeof trumanMapPage>>();
 const sceneNode = useSceneNode(() => scenePage.value?.saveBeforeChange());
 const trumanAvailable = computed(() => !!sceneNode.value);
@@ -148,7 +149,7 @@ const homeSections = computed(() => [
 const mobileConnect = defineAsyncComponent(() => import("@/components/mobileConnect.vue"));
 const pluginMarket = defineAsyncComponent(() => import("@/components/settings/panels/pluginMarket/index.vue"));
 const router = useRouter();
-// 插件市场只在单机首页；多租户的插件由超管在管理后台安装。
+const projectAssets = defineAsyncComponent(() => import("@/components/projectAssets.vue"));
 const pageLifetime = new AbortController();
 const creating = ref(false);
 const opening = ref(false);

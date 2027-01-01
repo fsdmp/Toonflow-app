@@ -194,6 +194,7 @@ declare module 'vue' {
     PluginMarket: typeof import('./../components/settings/panels/pluginMarket/index.vue')['default']
     PrevisPreview: typeof import('./../components/updateBox/previsPreview.vue')['default']
     Privacy: typeof import('./../components/settings/panels/about/privacy.vue')['default']
+    ProjectAssets: typeof import('./../components/projectAssets.vue')['default']
     ProviderBalances: typeof import('./../components/providerBalances.vue')['default']
     ProviderCostFields: typeof import('./../components/settings/panels/mediaModel/providerCostFields.vue')['default']
     ProviderCostSettings: typeof import('./../components/settings/panels/mediaModel/providerCostSettings.vue')['default']

@@ -20,7 +20,7 @@ function mediaUrl(input: MediaInput) {
 }
 
 async function request(ctx: ProviderContext, path: string, payload?: object) {
-  if (!ctx.config.apiKey) throw new Error("请在服务端配置火山方舟密钥 ARK_API_KEY");
+  if (!ctx.config.apiKey) throw new Error("请配置火山方舟供应商密钥");
   const body = payload && JSON.stringify(payload);
   if (body && Buffer.byteLength(body) > 64 * 1024 * 1024) throw new Error("方舟请求超过 64 MB，请减少参考素材");
   const response = await ctx.tool.fetch("https://ark.cn-beijing.volces.com/api/v3" + path, {
@@ -58,7 +58,10 @@ async function waitForVideo(ctx: ProviderContext, id: string): Promise<MediaAsse
 }
 
 export default {
-  id: "zhuoxiArk", label: "Zhuoxi Reel", version: "1.0.0", rules: [],
+  id: "zhuoxiArk", label: "Zhuoxi Reel", version: "1.0.1",
+  rules: [
+    { type: "input", field: "apiKey", title: "火山方舟密钥", value: "", props: { type: "password", showPassword: true, autocomplete: "new-password" } },
+  ],
   models: [
     {
       id: "doubao-seedream-5-5-261028", type: "image", label: "Seedream 5.5",

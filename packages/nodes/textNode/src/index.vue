@@ -33,7 +33,7 @@
         <promptInput ref="promptEditor" v-model="promptModel" v-model:text="prompt" :references="referenceMentions" />
         <teleport :to="promptEditor?.footerTarget || 'body'" :disabled="!promptEditor?.footerTarget">
           <div class="promptFooter">
-            <modelSelect v-if="!fixedTextModel" :modelValue="selectedModel ? model : ''" :missing="!!model && !selectedModel && modelsLoaded" :empty="!models.length" class="modelSelect" filterable :loading="modelsLoading" :disabled="generating" placeholder="选择模型" aria-label="生成模型" noDataText="请先在设置中添加模型" placement="top-start" @update:modelValue="model = $event" @visibleChange="(visible: boolean) => visible && loadModels()">
+            <modelSelect v-if="!fixedTextModel && !(memberDemo && selectedModel && models.length === 1)" :modelValue="selectedModel ? model : ''" :missing="!!model && !selectedModel && modelsLoaded" :empty="!models.length" class="modelSelect" filterable :loading="modelsLoading" :disabled="generating" placeholder="选择模型" aria-label="生成模型" noDataText="请先在设置中添加模型" placement="top-start" @update:modelValue="model = $event" @visibleChange="(visible: boolean) => visible && loadModels()">
               <template v-if="!selectedModel" #prefix><icon-sparkles :size="17" /></template>
               <template #label="{ label }"><modelLabel :label="label" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" :tags="selectedModel?.tags" :icon="selectedModel?.icon" /></template>
               <el-option-group v-for="provider in modelGroups" :key="provider.id" :label="provider.label">
@@ -110,6 +110,7 @@ watch([() => outputs.value.text.value, () => node.selected || !!documentContext?
 }, { immediate: true });
 const prompt = computed({ get: () => data.value.prompt ?? "", set: (value: string) => { data.value.prompt = value; } });
 const fixedTextModel = inject<Ref<string | undefined> | null>("fixedTextModel", null);
+const memberDemo = inject("memberDemo", false);
 const model = computed({ get: () => fixedTextModel?.value ?? data.value.model ?? "", set: (value: string) => { data.value.model = value; } });
 const models = ref<NodeAiModel[]>([]);
 const modelsLoading = ref(false);

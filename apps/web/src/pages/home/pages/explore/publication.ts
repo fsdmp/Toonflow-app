@@ -1,10 +1,18 @@
 import { computed } from "vue";
 import { translate } from "@toonflow/i18n/vue";
-import { useTenantPolicy } from "@/pages/multiTenant/tenantUi";
+import { useTenantFeature, useTenantPolicy } from "@/pages/multiTenant/tenantUi";
+import { demoMode, memberDemo } from "@/lib/demo";
 import { publicWeb } from "@/stores/multiTenant";
 import { toonflowAccountToken } from "@/stores/settings";
 
 type Publication = { headers?: Record<string, string>; signal?: AbortSignal; warning?: string; submitted: string };
+
+// 个人版只展示本站作品。社区来源尚未配置或切回云端时不发起探索请求。
+export function useCommunityAvailable() {
+  const enabled = useTenantFeature("home.community");
+  const tools = useTenantPolicy("community.tools");
+  return computed(() => publicWeb.value ? enabled.value && (!memberDemo || !!tools.value) : !demoMode);
+}
 
 // 仅单机读取账号令牌。站点投稿始终由本站会话授权，页面包只能决定是否开放及显示文案。
 export function usePublication(tools = useTenantPolicy("community.tools")) {

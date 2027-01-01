@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { demoMode } from "@/lib/demo";
+import { demoMode, memberDemo } from "@/lib/demo";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch, type Component } from "vue";
 import { memberModules, tenantWeb } from "@/pages/multiTenant/modules";
@@ -118,7 +118,7 @@ const settingsPanels = computed(() => {
     const hidden = ["about", demoTextModel.value && "languageModel", demoMediaProvider.value && "mediaModel"];
     return allSettingsPanels.filter(panel => !hidden.includes(panel.id));
   }
-  const panels = allSettingsPanels.filter(item => ["account", "general", "about"].includes(item.id))
+  const panels = allSettingsPanels.filter(item => ["account", "general", !memberDemo && "about"].includes(item.id))
     .map(item => item.id === "account" ? publicAccountPanel : item);
   for (const item of tenantPanels.value) {
     if (!item.component || panels.some(panel => panel.id === item.key)) continue;

@@ -5,6 +5,7 @@ import { locale, translate } from "@toonflow/i18n/vue";
 import http, { adminPath, sessionExpiredKey, watchFetchResponses } from "@/lib/http";
 import { registerAppearance, resolveUiSettings } from "@/lib/appearance";
 import { registerLanguage } from "@/lib/i18n";
+import { startMemberDemo } from "@/lib/demo";
 import { hasTenantModule, tenantProvider, tenantWeb } from "@/pages/multiTenant/modules";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
 import type { Session } from "@/stores/multiTenant";
@@ -31,6 +32,7 @@ export async function initializeMultiTenant(): Promise<{ session: Session; app?:
     current.value = value;
     // 会话整份替换，撤掉的模块不保留旧配置。
     applySite(value.site ?? { name: "", logoUrl: "", announcement: "", loginImageUrl: "" });
+    if (!adminPath && value.user?.role !== "admin") startMemberDemo(brandName.value);
     memberSession.value = value.user?.role === "user" ? value : undefined;
   }
   const { startTenantModules } = await import("@/pages/multiTenant/runtime");

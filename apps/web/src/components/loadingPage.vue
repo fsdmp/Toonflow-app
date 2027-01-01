@@ -1,11 +1,11 @@
 <template>
   <teleport to="body">
     <div v-if="visible" class="loadingPage" role="status" aria-label="正在加载项目">
-      <div class="logoWrap" :class="{ drawn, filling, demoMode }" aria-hidden="true">
-        <div class="logoOutline" @animationend="finishDrawing">
+      <div class="logoWrap" :class="{ drawn, filling, demoMode: demoDisplay() }" aria-hidden="true">
+        <div v-if="!memberDemo" class="logoOutline" @animationend="finishDrawing">
           <div ref="logoElement" class="logoPulse" v-html="logoSvg" />
         </div>
-        <img class="logoFill" :src="demoMode ? brandLogo : logoUrl" alt="" @animationend="finishFilling" />
+        <img class="logoFill" :class="{ siteLogo: memberDemo }" :src="demoDisplay() ? brandLogo : logoUrl" alt="" @animationend="finishFilling" />
       </div>
     </div>
   </teleport>
@@ -16,7 +16,7 @@ import { onBeforeUnmount, ref, watch } from "vue";
 import defaultLogo from "@toonflow/assets/logo.svg?raw";
 import logoUrl from "@toonflow/assets/logo.svg";
 import demoLogo from "@/assets/demoLogo.svg?raw";
-import { demoMode } from "@/lib/demo";
+import { demoDisplay, demoMode, memberDemo } from "@/lib/demo";
 import { brandLogo } from "@/stores/multiTenant";
 
 const props = defineProps<{ active: boolean }>();
@@ -54,7 +54,7 @@ watch([() => props.active, reducedMotion], ([active, reducedMotion]) => {
     }
     filling.value = false;
   }
-  if (reducedMotion) {
+  if (reducedMotion || memberDemo) {
     drawn.value = true;
     if (!active) visible.value = false;
   } else if (!active && drawn.value && visible.value) {
@@ -134,6 +134,7 @@ function finishFilling() {
       height: 100%;
       opacity: 0;
       will-change: opacity;
+      &.siteLogo { opacity: 1; object-fit: contain; }
     }
 
     &.drawn .logoOutline :deep(path) { animation: none; stroke-dashoffset: 0; }

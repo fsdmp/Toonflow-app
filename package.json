@@ -40,6 +40,7 @@
     "start:updateServer": "bun run --filter '@toonflow/updateServer' start",
     "publish:update": "bun run apps/updateServer/scripts/publish.ts",
     "start:server": "bun run --cwd apps/server start",
+    "start:personal": "TOONFLOW_MODE=multiTenant TOONFLOW_SERVER_PORT=10889 TOONFLOW_SERVER_LOOPBACK=1 TOONFLOW_ADVERTISE_LOOPBACK=1 TOONFLOW_DATA_DIR=work/personalData TOONFLOW_MODULES_FILE=deploy/multiTenant/personal.json bun --no-env-file build/server/index.js",
     "build:server": "bun apps/server/scripts/buildStandalone.ts",
     "build": "bun run build:server",
     "build:nodes": "bun -e \"import { rmSync } from '@toonflow/file'; import { resolve } from 'node:path'; rmSync(resolve('build/nodes'), { recursive: true, force: true });\" && NODE_ENV=production bun run --filter './packages/nodes/*' build",

@@ -7,7 +7,7 @@
             {{ label }}
           </button>
         </nav>
-        <div v-if="!demoMode" class="marketLinks">
+        <div v-if="!demoDisplay()" class="marketLinks">
           <el-button v-if="!publicWeb" tag="a" href="https://api.toonflow.net/console/plugIn" target="_blank" rel="noopener noreferrer" size="small" text :icon="IconExternalLink">
             网页版市场
           </el-button>
@@ -52,7 +52,7 @@
           </button>
           <button
             v-for="(category, type) in pluginTypes"
-            v-show="!adminPlugins || type !== 'agent' || agentMarketEnabled"
+            v-show="memberDemo ? type !== 'skill' && type !== 'agent' : !adminPlugins || type !== 'agent' || agentMarketEnabled"
             :key="type"
             class="filterButton"
             type="button"
@@ -109,14 +109,14 @@
           @click="openPlugin(plugin)"
           @keydown.enter.self.prevent="openPlugin(plugin)"
           @keydown.space.self.prevent="openPlugin(plugin)">
-          <img v-if="plugin.coverUrl" class="pluginCover" :src="plugin.coverUrl" :alt="`${plugin.displayName} 插件封面`" loading="lazy" referrerpolicy="no-referrer" />
+          <img v-if="plugin.coverUrl && !memberDemo" class="pluginCover" :src="plugin.coverUrl" :alt="`${plugin.displayName} 插件封面`" loading="lazy" referrerpolicy="no-referrer" />
           <div class="pluginHeader">
             <div class="pluginHeading">
               <h3 class="pluginName">
                 <component :is="pluginTypes[plugin.type].icon" :size="18" aria-hidden="true" />
-                <span class="pluginTitle">{{ plugin.displayName }}</span>
+                <span class="pluginTitle">{{ productText(plugin.displayName) }}</span>
                 <a
-                  v-if="plugin.github && !demoMode"
+                  v-if="plugin.github && !demoDisplay()"
                   class="repoLink"
                   :href="plugin.github"
                   target="_blank"
@@ -151,7 +151,7 @@
           </div>
           <el-text v-if="plugin.loadError" type="danger" size="small">{{ plugin.loadError }}</el-text>
           <div v-if="plugin.author || plugin.version" class="pluginMeta">
-            <span v-if="plugin.author && !(demoMode && /^toonflow$/i.test(plugin.author))" class="pluginAuthor">{{ plugin.author }}</span>
+            <span v-if="plugin.author && !(demoDisplay() && /^toonflow$/i.test(plugin.author))" class="pluginAuthor">{{ plugin.author }}</span>
             <span v-if="plugin.version" class="pluginVersion" type="info" size="small" effect="plain">v{{ plugin.version }}</span>
           </div>
           <div v-if="isMarketTab" class="pluginFooter" @click.stop>
@@ -218,7 +218,7 @@
               </el-popconfirm>
             </div>
           </div>
-          <div v-else class="pluginFooter pluginControls" @click.stop>
+          <div v-else-if="canInstall" class="pluginFooter pluginControls" @click.stop>
             <label class="pluginToggle">
               <span>{{ plugin.enabled === false ? "已禁用" : "已启用" }}</span>
               <el-switch
@@ -329,7 +329,7 @@
         destroyOnClose
         @closed="selectedPlugin = undefined">
         <div class="pluginContent" tabindex="0" aria-label="插件详情">
-          <section v-if="selectedPlugin.demoVideoUrl" class="detailDemo" aria-label="效果演示">
+          <section v-if="selectedPlugin.demoVideoUrl && !memberDemo" class="detailDemo" aria-label="效果演示">
             <h3>效果演示</h3>
             <el-alert v-if="demoVideoFailed" title="演示视频加载失败，请重试" type="error" :closable="false" showIcon>
               <el-button size="small" @click="demoVideoFailed = false">重试</el-button>
@@ -343,12 +343,12 @@
               :active="detailsVisible && visible"
               @error="demoVideoFailed = true" />
           </section>
-          <img v-if="selectedPlugin.coverUrl" class="detailCover" :src="selectedPlugin.coverUrl" :alt="`${selectedPlugin.displayName} 插件封面`" referrerpolicy="no-referrer" />
+          <img v-if="selectedPlugin.coverUrl && !memberDemo" class="detailCover" :src="selectedPlugin.coverUrl" :alt="`${selectedPlugin.displayName} 插件封面`" referrerpolicy="no-referrer" />
           <div v-if="selectedPlugin.id !== undefined" class="detailMeta">
             <el-tag :type="pluginTypes[selectedPlugin.type].tagType" size="small">{{ pluginTypes[selectedPlugin.type].label }}</el-tag>
             <span>{{ selectedPlugin.name }}</span>
             <span v-if="selectedPlugin.version">v{{ selectedPlugin.version }}</span>
-            <span v-if="selectedPlugin.author && !(demoMode && /^toonflow$/i.test(selectedPlugin.author))">{{ selectedPlugin.author }}</span>
+            <span v-if="selectedPlugin.author && !(demoDisplay() && /^toonflow$/i.test(selectedPlugin.author))">{{ selectedPlugin.author }}</span>
           </div>
           <div v-if="selectedPlugin.tags?.length" class="detailLabels" aria-label="插件标签">
             <el-tag
@@ -368,7 +368,7 @@
 </template>
 
 <script setup lang="ts">
-import { demoMode } from "@/lib/demo";
+import { demoDisplay, demoMode, memberDemo } from "@/lib/demo";
 import { productText } from "@toonflow/i18n";
 import { notifyPluginChange } from "@/lib/pluginChanges";
 import { translate } from "@toonflow/i18n/vue";
@@ -701,7 +701,7 @@ watch(
     const results = await Promise.all(
       (Object.keys(pluginTypes) as PluginType[]).map(async (type) => {
         const category = pluginTypes[type];
-        if (!category.path) return [];
+        if (!category.path || (memberDemo && type === "skill")) return [];
         try {
           const { data } = await axios.get(`/api/${category.path}/${type === "ext" ? "list" : "get"}`, {
             signal: controller.signal,
@@ -713,7 +713,7 @@ watch(
           if (controller.signal.aborted) return [];
           if (type === "tool") canManageTools.value = data.data.canManage === true;
           if (type === "agent") canManageAgents.value = data.data.canManage === true;
-          return items.map((item) => ({
+          return items.filter(item => !memberDemo || item.enabled !== false).map((item) => ({
             ...item,
             type,
             key: `${type}:${item.name}`,

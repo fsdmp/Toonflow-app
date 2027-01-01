@@ -30,7 +30,7 @@ import "vue-stream-markdown/theme.css";
 import markdownOverlays from "./markdownOverlays";
 import markdownImage from "./markdownImage.vue";
 import { markdownLocale } from "@/lib/i18n";
-import { demoMode, localContentUrl } from "@/lib/demo";
+import { demoDisplay, localContentUrl } from "@/lib/demo";
 
 const { content, streaming = false, codeOptions, directory } = defineProps<{ content: string; streaming?: boolean; codeOptions?: CodeOptions; directory?: string }>();
 const renderImage = (image: ImageNodeRendererProps) => h(markdownImage, { image: { ...image }, directory: directory! });
@@ -48,7 +48,7 @@ const definitions = computed(() => blocks.value.length > 1 ? blocks.value.filter
 function renderLink(link: LinkNodeRendererProps) {
   // ACT: 解析器会把端口后紧跟的全角括号说明并入网址；仅修正端口尾部，保留路径中的括号。
   const href = link.node.url.replace(/^(https?:\/\/[^/?#（）]+:\d+)（[^（）]*）$/i, "$1");
-  const allowed = transformHardenUrl(href) !== null && (!demoMode || localContentUrl(href));
+  const allowed = transformHardenUrl(href) !== null && (!demoDisplay() || localContentUrl(href));
   const loading = streaming && link.markdownParser.hasLoadingNode([link.node]);
   // ACT: 只复用协议过滤，保留相对链接地址；正常链接仍直接交给浏览器打开。
   const renderedLink = h("a", {
@@ -83,9 +83,9 @@ function resolveImageReferences(tree: SyntaxTree) {
         if (definition) nodes[index] = { type: "image", alt: node.alt, title: definition.title, url: definition.url, loading: node.loading || definition.loading };
       }
       const item = nodes[index]!;
-      if (demoMode && item.type === "image" && !localContentUrl(item.url)) nodes[index] = { type: "text", value: item.alt ?? "" };
-      if (demoMode && item.type === "definition" && !localContentUrl(item.url)) item.url = "";
-      if (demoMode && item.type === "html" && /\b(?:href|src|srcset|poster)\s*=/i.test(item.value)) nodes[index] = { type: "text", value: "" };
+      if (demoDisplay() && item.type === "image" && !localContentUrl(item.url)) nodes[index] = { type: "text", value: item.alt ?? "" };
+      if (demoDisplay() && item.type === "definition" && !localContentUrl(item.url)) item.url = "";
+      if (demoDisplay() && item.type === "html" && /\b(?:href|src|srcset|poster)\s*=/i.test(item.value)) nodes[index] = { type: "text", value: "" };
       if ("children" in node) resolve(node.children);
     }
   }

@@ -8,7 +8,7 @@
           <span>{{ translate("我的余额") }}</span>
           <div class="headerActions">
             <el-button size="small" :icon="IconRefresh" :loading="balanceLoading" :disabled="busy || balanceLoading" @click="loadBalance">{{ translate("刷新") }}</el-button>
-            <el-button class="ordersButton" size="small" :icon="IconReceipt" @click="ordersVisible = true">{{ translate("充值记录") }}</el-button>
+            <el-button v-if="!memberDemo || recharge?.enabled || recharge?.orders.length" class="ordersButton" size="small" :icon="IconReceipt" @click="ordersVisible = true">{{ translate("充值记录") }}</el-button>
           </div>
         </div>
         <div class="balanceMain">
@@ -18,7 +18,7 @@
             {{ t`可用 ${balance.wallet.available}，进行中的任务已预占 ${balance.wallet.reserved}` }}
           </p>
         </div>
-        <form class="exchangeForm" @submit.prevent="redeem">
+        <form v-if="!memberDemo" class="exchangeForm" @submit.prevent="redeem">
           <el-input v-model="redeemCode" :placeholder="translate('请输入兑换码')" :aria-label="translate('兑换码')" :maxlength="64" autocomplete="off" spellcheck="false" :disabled="redeeming" />
           <el-button nativeType="submit" type="primary" plain :loading="redeeming" :disabled="busy || redeeming || !redeemCode.trim()">{{ translate("兑换") }}</el-button>
         </form>
@@ -122,7 +122,7 @@
 
 <script setup lang="ts">
 import { locale, t, translate } from "@toonflow/i18n/vue";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { IconReceipt, IconRefresh } from "@tabler/icons-vue";
 import { ElAlert, ElButton, ElDialog, ElInput, ElMessage, ElSegmented, ElSkeleton, ElTable, ElTableColumn, ElTag } from "element-plus";
 import { renderSVG } from "uqr";
@@ -142,6 +142,7 @@ import "element-plus/es/components/tag/style/css";
 // 成员账号页上账务模块的区块：钱包（余额、兑换码、充值）与账目明细。管理员不使用钱包，不显示。
 // busy 为真时账号页正在退出登录，这里的操作都停下。
 const props = defineProps<AccountSectionProps>();
+const memberDemo = inject("memberDemo", false);
 const busy = computed(() => props.busy);
 const accountTab = ref<"wallet" | "records">("wallet");
 const tabOptions = computed(() => [{ label: translate("钱包"), value: "wallet" }, { label: translate("账目明细"), value: "records" }]);
