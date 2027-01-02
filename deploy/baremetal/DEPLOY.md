@@ -1,29 +1,31 @@
 # 裸机部署（单台 Linux · 多租户模式）
 
-对应生产实例：`8.140.235.234` / `https://tf.offiai.cn/`（与 mistsee 同机不同目录）。2027-01-01 首次部署实录，本目录 `start.sh` / `stop.sh` / `restart.sh` 与服务器上的文件逐字一致；`rds-migrate.sh` 是去凭据模板版（服务器上的运行副本另存于 `run/`），`mt.env.example` 是密钥占位模板。
+对应生产实例：`8.140.235.234` / `https://tf.offiai.cn/`（与 mistsee 同机不同目录）。2027-01-01 首次部署实录，本目录 `start.sh` / `stop.sh` / `restart.sh` 与服务器上的文件逐字一致；2027-01-02 起构建与升级改为 GitHub Actions（见五），新版 `restart.sh` 需在首次 CI 部署前同步到服务器。`rds-migrate.sh` 是去凭据模板版（服务器上的运行副本另存于 `run/`），`mt.env.example` 是密钥占位模板。
 
 ## 一、服务器布局（`/root/toonflow`）
 
 ```
 /root/toonflow/
-├── repo/        # 代码检出（GitHub master），build/ 为构建产物
+├── repo/
+│   ├── build/        # 当前运行的构建产物（CI 同步）
+│   └── build.next/   # CI 刚同步、尚未切换的新产物，restart.sh 切换后消失
 ├── data/        # 数据目录（TOONFLOW_DATA_DIR）
 │   ├── startup.json          # 模式、adminPath（管理入口，随机生成，勿外泄/勿写进文档）
 │   └── multiTenant/          # multiTenant.sqlite、modelSecret.key、projects/
 ├── logs/        # output.log（nohup 汇聚日志）
 ├── run/         # toonflow.pid、mt.env(600)、login-admin.sh + captcha-solve.ts（含凭据，不入库）、
-│                # rds-migrate.sh（含真实连接信息的运行副本）、apisix-setup*.sh、构建包装脚本
+│                # rds-migrate.sh（含真实连接信息的运行副本）、apisix-setup*.sh
 ├── build.bak/   # restart.sh 自动备份的上一版产物（回滚用）
 └── start.sh / stop.sh / restart.sh
 ```
 
-脚本里的 `/root/toonflow` 硬编码是有意保持与服务器现状一致，换机器时全局替换即可。
+脚本里的 `/root/toonflow` 硬编码是有意保持与服务器现状一致，换机器时全局替换即可。`repo/` 原是 GitHub master 的代码检出，CI 部署后运行时只读 `repo/build/`；目录里的 `toonflow-web.tgz`、`toonflow-tools-ext.tgz`、`run-build.sh`、`run-server-build.sh`、`build*.log`、`*.pid` 是手动构建时期的遗留，不再使用。
 
 ## 二、端口与进程
 
 - 仅监听 `127.0.0.1:13000`（`TOONFLOW_SERVER_LOOPBACK=1`），公网一律走 APISIX 反代，不直接暴露；
 - 进程管理对齐同机 mistsee 惯例：`nohup setsid` + pid 文件 + 启动健康门禁（curl 首页），**不用 systemd**（mistsee 生产同样未启用）；未提供 toonflow.service；
-- SIGTERM 优雅退出；日常重启/升级用 `restart.sh`（备份 build → stop → start，新起失败自动回退，秒级中断、无蓝绿）。
+- SIGTERM 优雅退出；日常重启/升级用 `restart.sh`：存在 `repo/build.next` 时备份 build → stop → 换成新产物 → start，否则只是 stop → start；新起失败自动回退 `build.bak`，秒级中断、无蓝绿。
 
 ## 三、环境变量与凭据
 
@@ -60,20 +62,38 @@ curl -s -X PUT "$API/routes/toonflow" -H "X-API-KEY: $KEY" -H 'content-type: app
 - ⚠ **证书续期联动**：acme.sh cron 只更新磁盘文件，不更新 etcd；泛域名证书续期后必须重 PUT 一次 ssl 对象（mistsee 各域名同样机制）。当前证书 2027-02-22 到期。
 - 大文件上传遇 413 时，在 route 上调大 `client_max_body_size`。
 
-## 五、构建与升级：混合流程（1.8G 内存机器的 OOM 规避）
+## 五、构建与升级：GitHub Actions（`.github/workflows/deploy.yml`）
 
-服务器 2C/1.8G+6G swap：vite 浏览器端构建峰值 RSS 超 1.3G 会被内核 OOM 杀（exit 137），因此拆成两端：
+构建全部在 GitHub runner 上完成，服务器只做"收产物、重启"，不再在服务器上构建（1.8G 内存跑 vite 会被 OOM 杀）。
 
-1. **本机**（内存宽裕的 mac，同 commit 检出）：`bun --bun run build` 产出 `build/{web,tools,ext}` → 打 tar scp 上去。
-   必须 `bun --bun`（或把 PATH 限制为只剩 bun）：系统 node 会经 .bin/vite 抢跑且加载不了 .ts 的 vite 配置。
-2. **服务器**（受限 `PATH=/root/.bun/bin:/usr/local/bin` 包装脚本跑 `make build`）：产出 modules、server bundle 等；
-   解开 scp 来的 web/tools/ext 放进 build/，再跑 `apps/server` 的 `stageModules` 把 build/multiTenant 合成官方交付布局
-   （其中 `adminShell.mt.js` / `memberShell.mt.js` 来自 apps/web 的 build:modules，属本机构建产物，服务器构建缺了它首启会 ENOENT）。
-3. `sh /root/toonflow/restart.sh` 生效（自动备份上一版，失败回退）。
+**触发**：push `master` 自动部署，也可在 Actions 页手动触发。同一时间只跑一个部署，进行中的不会被取消（重启步骤被中断会让站点停在已停止状态），多次推送按顺序依次部署。
 
-**升级 = 同一流程换新 commit。**数据目录 `/root/toonflow/data` 升级不动。
+**流程**：
 
-首次开荒工具链（一次性）：bun 1.4.5（/root/.bun）、ffmpeg/ffprobe 静态版（/usr/local/bin）、whisper.cpp 源码编译出 whisper-cli（/usr/local/bin，Linux 无 Windows 那套运行时回退）、google-noto-sans-cjk-ttc 字体 + fontconfig。
+1. runner（ubuntu-24.04，Bun 1.4.5）`bun install` → `buildStandalone.ts` 全量构建 → `stageModules` 把 `build/multiTenant` 合成运行时读取的交付布局（与 Dockerfile 的 delivery 目录一致）。
+2. `rsync --checksum --link-dest` 把 `build/` 同步到服务器 `repo/build.next/`：与正在运行的 `repo/build/` 逐文件比对，内容相同的在服务器本地硬链接，只传变化的文件（压缩后首次约 80MB，之后通常只有几 MB）。校验完成前服务器不碰当前 `build/`。
+3. `ssh` 执行 `restart.sh`：备份 → stop → 把 `build.next` 换成 `build` → start，新起失败自动回退。
+
+**Secrets**（仓库 Settings → Secrets and variables → Actions，与 cc-excel-web 同名同值）：`ALIYUN_HOST`（`8.140.235.234`）、`ALIYUN_SSH_KEY`（root 登录私钥）。服务器主机指纹固定写在 workflow 里，不接受首次连接自动信任。
+
+**版本号**：每次部署 `appVersion` 取 `2.0.<run_number>`，逐次递增。服务端用 `data/tools/initialized` 与版本号比较，决定是否把内置 tools/ext 重新同步到数据目录（`apps/server/src/utils/plugins/initialize.ts`），版本号不变时改了插件也不会更新。
+
+**系统 node**：runner 自带 node v20，`.bin/vite` 带 `#!/usr/bin/env node` shebang，系统 node 加载不了 `.ts` 的 vite 配置。workflow 把 `node → bun` 垫片放在 PATH 最前面，与 Dockerfile 的 `oven/bun` 环境一致。
+
+**升级**：合并或推送到 master 即可。数据目录 `/root/toonflow/data` 不动，多租户启动时自动执行模块迁移；跨版本升级涉及表结构变更时仍需维护窗口（见 README「已部署站点如何升级」）。
+
+**回滚**：CI 新起失败会自动回滚。要手动回到上一版：
+
+```sh
+rm -rf /root/toonflow/repo/build && cp -R /root/toonflow/build.bak /root/toonflow/repo/build
+sh /root/toonflow/restart.sh
+```
+
+只回滚程序，不回滚数据库迁移。
+
+**首次启用**（一次性）：把本目录新版 `restart.sh` 复制到 `/root/toonflow/restart.sh`。旧版不认识 `build.next`，只重启不切换，新产物会原样留在旁边。
+
+首次开荒工具链（一次性）：bun 1.4.5（/root/.bun）、ffmpeg/ffprobe 静态版（/usr/local/bin）、whisper.cpp 源码编译出 whisper-cli（/usr/local/bin，Linux 无 Windows 那套运行时回退）、google-noto-sans-cjk-ttc 字体 + fontconfig。服务器只需要这些运行时依赖，不再需要编译工具链。
 
 ## 六、RDS MySQL 迁移
 
