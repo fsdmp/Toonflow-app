@@ -32,7 +32,7 @@
           <div class="promptFooter">
             <modelSelect
               modelType="audio"
-              :empty="!models.length"
+              :empty="!models.length" :singleModel="models.length === 1"
               :modelValue="selectedModel ? data.model : ''"
               :missing="!!data.model && !selectedModel && modelsLoaded"
               class="modelSelect"

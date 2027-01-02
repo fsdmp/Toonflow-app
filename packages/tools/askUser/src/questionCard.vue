@@ -37,7 +37,7 @@
         <el-button :disabled="(!toolSessionId && !directory) || submitting" @click="submitAnswer(true)">跳过</el-button>
       </div>
     </template>
-    <p v-else-if="answer" class="answerText">{{ productText(answer) }}</p>
+    <p v-else-if="answer" class="answerText">{{ options.includes(answer) ? productText(answer) : answer }}</p>
   </el-card>
 </template>
 

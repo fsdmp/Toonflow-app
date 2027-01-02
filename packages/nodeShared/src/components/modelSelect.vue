@@ -1,5 +1,5 @@
 <template>
-  <el-select ref="selectRef" v-bind="$attrs" :placeholder="missing ? translate('未知模型') : $attrs.placeholder as string | undefined">
+  <el-select v-if="!memberDemo || !singleModel || !$attrs.modelValue" ref="selectRef" v-bind="$attrs" :placeholder="missing ? translate('未知模型') : $attrs.placeholder as string | undefined">
     <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
       <slot :name="slotName" v-bind="slotProps ?? {}" />
     </template>
@@ -17,7 +17,8 @@ import type { ModelKind } from "@toonflow/nodes-scaffold/nodeAi";
 
 defineOptions({ inheritAttrs: false });
 // missing：本机模型列表读到后，节点已选的模型仍不在其中（如多人协同时对方的模型，本机没有任何模型也算），不改动所选模型，只提示未知。
-defineProps<{ empty: boolean; missing?: boolean; modelType?: ModelKind }>();
+const memberDemo = inject("memberDemo", false);
+defineProps<{ empty: boolean; singleModel?: boolean; missing?: boolean; modelType?: ModelKind }>();
 defineSlots<InstanceType<typeof ElSelect>["$slots"]>();
 const selectRef = ref<InstanceType<typeof ElSelect>>();
 const modelLoginGuide = inject<ComputedRef<Component | undefined> | undefined>("modelLoginGuide", undefined);

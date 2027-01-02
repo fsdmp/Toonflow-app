@@ -290,6 +290,7 @@ const searchVisible = ref(false);
 const searchTerm = ref("");
 const searchInput = ref<InputInstance>();
 const allowContentUrl = inject<((url: string) => boolean) | undefined>("allowContentUrl", undefined);
+const markdownDocument = inject("markdownDocument", document);
 const markViews = inject<EditorOptions["editorProps"]["markViews"]>("markdownMarkViews", undefined);
 const editorOptions: Partial<EditorOptions> = {
   extensions: markdownExtensions(props.context, allowContentUrl),
@@ -298,7 +299,7 @@ const editorOptions: Partial<EditorOptions> = {
   onUpdate({ editor: currentEditor }) {
     if (!editor.value || !props.context.active || props.context.loading || mode.value !== "rich") return;
     const prefix = frontmatter.value;
-    const keys = serializeBlocks(currentEditor);
+    const keys = serializeBlocks(currentEditor, markdownDocument);
     sourceBlocks = sourceBlocks && mergeSourceBlocks(sourceBlocks, keys);
     const markdown = sourceBlocks ? joinSourceBlocks(sourceBlocks) : keys.join("\n\n");
     const body = markdown.replace(/\n+$/, "");
@@ -348,7 +349,7 @@ watch([() => props.context.text, () => props.context.active, () => props.context
       editor.value = new Editor({ ...editorOptions, content: parseMarkdownContent(body) });
       if (markViews) editor.value.registerPlugin(new Plugin({ props: { markViews } }));
     }
-    sourceBlocks = captureSourceBlocks(body, serializeBlocks(editor.value));
+    sourceBlocks = captureSourceBlocks(body, serializeBlocks(editor.value, markdownDocument));
   }
   displayedBody = body;
 }, { flush: "post" });

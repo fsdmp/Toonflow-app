@@ -2,7 +2,7 @@
 
 [文档首页](../readme.md) · [当前交接](../team/handoff.md) · [单机版原方案](./malaysiaDemo.md)
 
-**状态　已在本机运行，待付费链路验收。** 需求方选择个人用户模式。每人独立注册、登录、创作和消费。团队模块停用，本站社区开启，保留个人账务，关闭自助充值，由管理员手动发放积分。本决定取代 `a312304` 原计划中的组队、项目共享和队长代付安排。
+**当前使用多租户个人版。** 每人独立注册、登录、创作和消费。团队模块停用，本站社区开启，保留个人账务，关闭自助充值，由管理员手动发放积分。单机沿用上游逻辑。
 
 ## 1. 当前环境与使用方式
 
@@ -10,15 +10,16 @@
 
 合并时保留个人站点的管理员、成员、站点设置、积分和模型。原预览站点的普通用户和项目按原归属并入，旧站点的管理员和登录会话不迁入。只维护仓库根目录的源码，旧副本不再用作启动目录。
 
-**后台发分**　进入“账务与支付 → 账户余额”，找到用户，点“查看账目 → 增加余额”，填写积分和备注，核对账号后确认。体验账号已有 100 积分。新注册账号不自动发分。自助注册沿用本机新站默认开启，可在“用户管理 → 注册设置”关闭。
+**后台发分**　进入“账务与支付 → 账户余额”，找到用户，点“查看账目 → 增加余额”，填写积分和备注，核对账号后确认。新注册账号不自动发分。自助注册可在“用户管理 → 注册设置”关闭。
 
-**模型与价格**　“模型服务 → 供应商管理”维护密钥，“模型路由”维护本站公开模型，“模型定价”维护积分单价。本机复用了单机已有的两家接口密钥，后台独立保存副本，单机轮换密钥时不会自动同步。当前价格仅供本地体验，不能据此推算实际费用。
+**模型与价格**　“模型服务 → 供应商管理”维护密钥，“模型路由”维护本站公开模型，“模型定价”维护积分单价。各项均由后台独立保存。当前价格仅供本地体验，不能据此推算实际费用。
 
 | 模型 | 站内演示价格 |
 | --- | --- |
 | DeepSeek | 每百万词元输入 10、输出 40、缓存读取 1、缓存写入 10 积分 |
 | Seedream 5.5 | 每次 5 积分 |
 | Seedance 2.6 | 每秒 10 积分，5 秒为 50 积分 |
+| 豆包语音合成 2.0 | 每次 1 积分 |
 
 ### 启动本机个人版
 
@@ -36,9 +37,9 @@ bun run start:personal
 
 - D1 采用原生个人账号和验证码。D2 只简化成员端，后台保留管理选项。后台原版分组标题“用户与团队”仍在，团队管理页和成员组队功能停用。
 - D3 成员登录页默认马来语，登录后可在通用设置中选择马来语、英语、简体中文。D4 仅在对应类别只有一个有效选择时隐藏选择器，保留助手制作确认。D5 由个人钱包支付，钱包保留余额和明细，演示端隐藏兑换入口。
-- 成员网页展示由 `lib/demo.ts` 中的 `memberDemoEnabled` 控制。模块清单、后台站点设置、服务器充值开关及模型路由独立生效。单机仍使用原有 `demoEnabled`。
-- 已通过独立构建以及网页、服务端、账务和三个生成节点的类型检查。用本地账号服务创建登录会话，浏览器已核对登录页、成员首页、顶部栏、三语顺序、钱包和后台。普通成员读取到三条已定价模型，团队及供应商管理请求均返回 403。自助充值关闭，体验账号可用余额为 100，预占为 0。
-- 浏览器已打开探索、空项目素材库及插件市场，未进行素材上传或投稿审核。未走人工填写验证码、真实付费生成、跨账号项目隔离或 MySQL 验收。后续验收见第 6 节。以下保留技术设计，执行时遵循[多租户需求共识](../../.agent/multiTenantContext.md)和[开发规则](../../.agent/multiTenant.md)。
+- [成员展示开关](../../apps/web/src/lib/demo.ts) `memberDemoEnabled` 只控制多租户成员网页。后台、单机和客户端保留原有入口。权限、模块清单、模型路由和充值设置独立生效。
+- 精简前已在本机核对四类模型目录，豆包语音合成 2.0 生成约 5 秒的语音，扣除 1 积分，预占归零。此前已核对登录页、成员首页、语言顺序、钱包和后台。
+- 已打开探索、项目素材库及插件市场。其他付费生成、跨账号隔离和远程数据库仍需按第 6 节单独验收。
 
 ## 3. 原版源码走读与最小改动
 
@@ -46,7 +47,7 @@ bun run start:personal
 
 ### 3.1 入口和身份
 
-[网页入口](../../apps/web/src/main.ts)先调用[多租户初始化](../../apps/web/src/bootstrap/multiTenant.ts)读取 `/api/multiTenant/session`，仅在 `!session.enabled` 时执行 [startDemo（启动单机演示）](../../apps/web/src/lib/demo.ts)。多租户有三条路径。
+[网页入口](../../apps/web/src/main.ts)先调用[多租户初始化](../../apps/web/src/bootstrap/multiTenant.ts)读取 `/api/multiTenant/session`。单机沿用原版初始化，多租户再按身份分流。
 
 | 身份或状态 | 现有处理 | 计划 |
 | --- | --- | --- |
@@ -54,16 +55,16 @@ bun run start:personal
 | 已登录成员 | [创作入口](../../apps/web/src/bootstrap/creation.ts)加载个人设置及模块。创作或项目能力缺失时仍可进入账号功能 | 只在成员浏览器启用展示规则，保留模块缺失时的原处理 |
 | 管理员 | 进入独立管理应用 | 不修改后台导航、语言选项、登录及模型配置表单的业务含义 |
 
-**不能直接把多租户的 `demoMode` 设为真。** [首页账户菜单](../../apps/web/src/pages/home/homeAccount.vue)会优先用单机临时账号判断登录，退出时还会跳过多租户注销请求。[单机验证码](../../apps/server/src/utils/channel/demo.ts)也没有建立成员身份的能力。
+[首页账户菜单](../../apps/web/src/pages/home/homeAccount.vue)使用原版会话和注销流程。个人版没有额外的访客账号、验证码或浏览器登录状态。
 
-已在 `lib/demo.ts` 集中放一个多租户成员演示开关，默认开启，可单独关闭。复用三语清单、同源规则与无标题栏布局。单机账号、语言缓存和固定供应商逻辑保持独立。前端开关不参与服务端鉴权、项目访问、付款或密钥选择。
+成员开关统一控制三语清单、同源规则与无标题栏布局。展示规则不参与服务端鉴权、项目访问、付款或密钥选择。
 
 ### 3.2 品牌、三语与顶部栏
 
 | 项目 | 已有能力或缺口 | 后续动作 |
 | --- | --- | --- |
 | 站点名称、图标 | [站点配置](../../packages/multiTenant/platform/site.ts)和[后台站点页](../../packages/multiTenant/platform/admin/site.vue)支持名称及位图。[站点状态](../../apps/web/src/stores/multiTenant.ts)已更新标题、标签页图标和节点平台名 | 后台设置 `Zhuoxi Reel`。将[现有标识](../../apps/web/src/assets/demoLogo.svg)导出透明 PNG 位图，控制在 512 KiB 以内。沿用原登录背景，不放宽上传校验 |
-| 品牌残留 | [加载动画](../../apps/web/src/components/loadingPage.vue)的轮廓和填充、[对话欢迎区](../../apps/web/src/components/agent/conversation/messageList.vue)仍按单机开关分支。[关于页](../../apps/web/src/components/settings/panels/about/index.vue)顶部写死原名和原图 | 自定义标识直接显示站点图片，避免先闪原版轮廓。成员演示隐藏“关于”。核查登录、维护、项目、空画布、对话和提问卡，兼顾深浅色与图片加载失败 |
+| 品牌展示 | [加载动画](../../apps/web/src/components/loadingPage.vue)和[对话欢迎区](../../apps/web/src/components/agent/conversation/messageList.vue)使用站点标识 | 成员网页隐藏“关于”。核查登录、维护、项目、空画布、对话和提问卡，兼顾深浅色与图片加载失败 |
 | 站点名传递 | 模型目录仍带 `providerLabel = Toonflow`，但[节点分组](../../packages/nodeShared/src/groupNodeModels.ts)已优先取站点名 | 先复用分组方法。检查直接显示原字段的费用提示和助手工具结果。仅对产品自有展示文案使用动态站点名，随会话刷新更新。保留用户输入、原文档、模型标识、文件格式、接口、许可证和署名文件 |
 | 默认语言与选择范围 | 站点默认 `defaults.ui.language` 可设 `ms`。[个人设置](../../apps/web/src/stores/settings.ts)会覆盖站点默认。[通用设置](../../apps/web/src/components/settings/panels/general/ui.vue)中后台编辑与成员选择走不同控件 | 成员[语言选择器](../../apps/web/src/components/languageSelect.vue)只显示 `ms → en → zh-CN`，隐藏跟随系统。无偏好或旧偏好超范围时本次显示马来语，不批量覆盖旧设置。切换后按账号保存，后台保留完整语言表 |
 | 顶部栏 | [应用外壳](../../apps/web/src/App.vue)按 `titleBarPlatform` 决定是否渲染并设置占位高度 | 在成员创作应用挂载前复用 [hideTitleBar（隐藏标题栏）](../../apps/web/src/lib/platform.ts)。验证首页账户菜单、工作区返回与设置、余额和退出仍可达 |
@@ -79,18 +80,18 @@ bun run start:personal
 
 ## 4. 模型接入与默认选择
 
-### 4.1 为什么单机配过密钥，成员仍可能看不到模型
+### 4.1 模型配置来源
 
-[单机文本供应商](../../apps/server/src/utils/ai/provider.ts)只在 `standalone` 下按 `DEEPSEEK_API_KEY` 加入 `zhuoxiReel`。[媒体执行入口](../../apps/server/src/utils/media/generation.ts)可以从 `ARK_API_KEY` 构建单机方舟供应商，但多租户目录和执行都走平台路由。即便启动进程能读到变量，也不会据此发布三条成员路由。
+单机使用上游账号和本地供应商设置。多租户仅从后台模型路由取数。个人版无需依赖单机的环境变量或设置文件。
 
 成员选的是平台公开模型。服务端经[平台模型接口](../../apps/server/src/utils/ai/platformModels.ts)、[网关](../../packages/multiTenant/models/gateway.ts)和[目标适配器](../../packages/multiTenant/models/server/modelAdapters.ts)解析实际供应商。文本走[文本调用](../../apps/server/src/utils/ai/index.ts)，媒体先记录路由快照再由持久任务执行。继续沿用这条链，避免隐式使用单机凭据或绕过权限、报价、预占和恢复。
 
 ### 4.2 后台配置清单
 
 1. 在“系统设置 → 站点设置”配好名称、标识和默认语言。确认已启用成员登录、创作、项目、模型、账务及所需内置节点。用独立的管理员和普通账号验证。
-2. 在“模型服务 → 供应商管理 → 文本供应商”手动连接 DeepSeek。接口根地址 `https://api.deepseek.com`，协议 `openai-completions`（兼容对话接口），模型编号沿用下表。核对账号实际可用型号、上下文和最大输出。单机显式关闭了推理档位，后台手动表单没有这一项，需核对成员目录实际返回的档位及工具调用是否正常。
-3. 在“媒体供应商”导入经审阅的 [zhuoxiArk.ts](../../apps/server/src/utils/media/zhuoxiArk.ts)，解析后在后台填写方舟接口密钥。须先完成 4.3 的表单适配。不要把长期访问凭据写进供应商源码。
-4. 在“模型路由”给每类建立一条启用路由。每条仅选一个 `backend`（本站后台）目标，权重可设 0。不要追加 `toonflowCloud`（原版云端）备用目标。下表是按当前单机源码拟定的映射，公开编号可在首次发布前调整。
+2. 在“模型服务 → 供应商管理 → 文本供应商”手动连接 DeepSeek。接口根地址 `https://api.deepseek.com`，协议 `openai-completions`（兼容对话接口），模型编号见下表。
+3. 在“媒体供应商”分别导入[方舟图片与视频](../../apps/server/src/utils/media/zhuoxiArk.ts)和[豆包语音](../../apps/server/src/utils/media/doubaoSpeech.ts)。各自填写对应服务的接口密钥。**后台保存供应商源码副本，修改仓库文件或重新构建不会替换已保存的版本。** 升级时在原供应商上更新源码，保留原编号、路由和密钥，保存后核对模型与报价。
+4. 在“模型路由”给每类建立一条启用路由，选用 `backend`（本站后台）目标，保留以下公开编号。
 5. 在“模型定价”给每条路由设置有效售价，给实际付款账号发放有限积分，再从普通成员端读取目录、核对规格和报价。未确认预算前停止在这里。
 
 | 成员可见名称 | 本机公开编号 | 后台真实上游编号 | 站内计价建议 |
@@ -98,25 +99,26 @@ bun run start:personal
 | DeepSeek | `reelText` | `deepseek-flash` | 每百万词元，分别设置输入、输出、缓存读写 |
 | Seedream 5.5 | `reelImage` | `doubao-seedream-5-5-261028` | 按次，必要时按尺寸分档 |
 | Seedance 2.6 | `reelVideo` | `doubao-seedance-2-6-261215` | 按秒，必要时按分辨率或音频分档 |
+| 豆包语音合成 2.0 | `reelAudio` | `seed-tts-2.0` | 按次 |
 
 [路由结构](../../packages/multiTenant/models/config.ts)区分内部 `routeId`、公开 `publicId` 和真实 `upstreamModelId`。前端和助手使用目录返回的 `providerId + modelId`，内部编号交给平台维护。公开编号发布后保持稳定，避免旧项目引用失效。
 
-**密钥管理**　后续对外使用前，建议两家分别使用演示专用、可轮换的接口密钥，只在后台输入。单机此前使用过临时方舟密钥，正式联调前核对有效期并独立签发。此前在聊天中出现过的长期凭据建议轮换。文档、截图、前端构建产物、普通成员响应和共享项目都不应包含密钥。
+**密钥管理**　各服务使用独立、可轮换的接口密钥，只在后台输入。曾在聊天中出现过的长期凭据建议轮换。文档、截图、前端构建产物、普通成员响应和共享项目都不应包含密钥。
 
 ### 4.3 方舟适配器已处理的两处差异
 
 | 位置 | 读到的行为 | 最小处理及验证 |
 | --- | --- | --- |
-| [供应商编辑器](../../packages/multiTenant/models/admin/providerEditor.vue)的 `currentConfig`、[供应商解析](../../packages/multiTenant/models/server/providerAdapters.ts)、`zhuoxiArk.ts` | 手动文本连接有密钥输入框。媒体依赖供应商声明的字段。原单机方舟 `rules: []`，运行时却读取 `this.config.apiKey`，缺密钥时提示设置单机环境变量 | 在原文件声明密码类型的 `apiKey` 字段，默认留空。沿用[宿主校验](../../apps/server/src/utils/media/provider.ts)与成员错误脱敏。验证导入、保存、重读以及单机环境变量仍能使用。后台保存的是源码副本，后续升级需核对版本并重新导入 |
-| [媒体生成](../../apps/server/src/utils/media/generation.ts)的 `upstreamProvider → prepareRequest` | 执行时已还原真实供应商编号，原先保留 `referenceOrder` 的条件依赖 `ark?.id`。多租户只在后台填密钥时，单机 `ark` 可为空。顺序信息丢失后，提示词中的编号可能退化为“参考 1” | 将已适配方舟的引用顺序判断与单机密钥是否存在解耦，仅按已识别的真实适配器处理。不要给全部平台供应商透传，也不要按编号注入密钥。分别验首帧、首尾帧及图音交错引用的编号 |
+| [供应商编辑器](../../packages/multiTenant/models/admin/providerEditor.vue) | 媒体供应商通过配置项声明密钥 | 使用密码输入框，密钥默认留空。沿用[宿主校验](../../apps/server/src/utils/media/provider.ts)与成员错误脱敏 |
+| [媒体生成](../../apps/server/src/utils/media/generation.ts) | 模型路由会把公开编号还原成上游供应商编号 | 仅在多租户为 `zhuoxiArk` 保留参考素材顺序。分别核对首帧、首尾帧及图音交错引用的编号 |
 
 保留现有参数边界。图片支持 1K、1.5K、2K。视频支持 720p、1080p 和 4 至 30 整秒。首帧或首尾帧在提交上游时用 `adaptive`（跟随首帧画幅），平台仍按公开规格校验用户选择。首尾帧与多参考不混用，不新增本地参考视频能力。图片和视频均保留 `watermark: false`，实际结果另验。异步视频保存供应商任务号，恢复时查原任务，状态不明时避免重复提交。
 
 ### 4.4 默认模型和助手提问分开验收
 
 - **首页能否发送**　[首页](../../apps/web/src/pages/home/pages/home/index.vue)的 `needsModel` 要求所选模型真实存在。[选择器](../../apps/web/src/components/modelPopover.vue)在选择为空时已有首项默认逻辑。先验证新账号能否直接发起对话。遇到失效旧选择应提示重选，不静默替换已保存的项目模型。
-- **选择器何时隐藏**　[单机设置](../../apps/web/src/stores/settings.ts)按 `zhuoxiReel` 和 `zhuoxiArk` 识别。多租户所有类型共享 `providerId = multiTenant`。按 D4，结合文本、图片、视频各自的可用列表判断，只有该类型恰好一个且选择有效时才隐藏。目录未加载、为空、存在多个模型或旧选择失效时保留状态、错误提示和重选入口。
-- **节点差异**　[文本节点](../../packages/nodes/textNode/src/index.vue)根据是否注入固定值隐藏控件，[图片节点](../../packages/nodes/imageGenerationNode/src/index.vue)和[视频节点](../../packages/nodes/videoGenerationNode/src/index.vue)还用固定供应商处理默认值。视频时长也受它影响。不能向所有节点统一注入 `multiTenant`。验证空白视频节点在支持时默认 5 秒，已有时长、分辨率、音频及有效选择不变。
+- **选择器何时隐藏**　成员网页的文本、图片、视频、音频节点复用[共享选择器](../../packages/nodeShared/src/components/modelSelect.vue)。仅当该类别恰好一个模型且已有效选中时隐藏，旧选择失效时保留重选入口。
+- **视频时长**　[视频节点](../../packages/nodes/videoGenerationNode/src/index.vue)在原时长无效且支持 5 秒时，个人版默认使用 5 秒。保留有效的时长、分辨率和音频选择。
 - **开工前确认**　[助手资源](../../apps/server/src/agent/runtime/resources.ts)在创建会话时读取站点名，忽略单机自定义系统提示词。[多租户提示词](../../apps/server/src/agent/runtime/prompt.ts)已经优先选可用平台模型。[工作流](../../packages/skills/workflow/SKILL.md)和[项目偏好](../../packages/skills/workflow/references/preferences.md)仍会确认制作方案。看到“用哪套模型、画布怎么放”本身不代表漏配。应能直接确认推荐组合，无需自己配置密钥。没有匹配规格时如实说明。
 - **旧文案来源**　核对[画布技能](../../packages/skills/canvas/SKILL.md)、[视频生产说明](../../packages/skills/canvas/references/videoProduction.md)、[提问卡](../../packages/tools/askUser/src/questionCard.vue)和[展示文案](../../packages/i18n/src/index.ts)。[启动装配](../../apps/server/src/app.ts)对技能使用[首次初始化](../../apps/server/src/utils/plugins/initialize.ts)，[工作区同名技能优先](../../apps/server/src/agent/skills/index.ts)。重建后用新项目、新会话验证，再对比旧项目技能和项目约定。保留人工编辑内容，不批量改历史对话或覆盖项目文件。
 
@@ -131,7 +133,7 @@ bun run start:personal
 
 ## 5. 个人费用边界
 
-**上游费用**由后台配置的 DeepSeek 和火山方舟账号承担。**站内积分**由本站按[价格规则](../../packages/multiTenant/billing/priceConfig.ts)计算，控制成员能用多少。积分与供应商账单没有固定换算关系。演示建议用非零售价和小额预算，保留原版预占、结算、释放及失败说明。
+**上游费用**由后台配置的文本、方舟和豆包语音账号承担。**站内积分**由本站按[价格规则](../../packages/multiTenant/billing/priceConfig.ts)计算。积分与供应商账单没有固定换算关系。
 
 - 团队模块停用后，普通用户使用本人的积分。余额不足时指引联系管理员，保留[账务模块](../../packages/multiTenant/billing/index.ts)的权限、预占和结算逻辑。重新启用团队会改变代付规则，应先单独评估。
 - [账务接入](../../packages/multiTenant/models/server/gateway.ts)区分未启用与服务异常。未启用账务时平台承担费用，不再依赖成员积分限额。已启用却不可用时应停止请求，不能自动转免费。演示无需启用对外充值或支付渠道。

@@ -1,6 +1,6 @@
 import axios from "axios";
+import { demoLocales, memberDemo } from "@/lib/demo";
 import { defaultUiSettings, resolveUiSettings } from "@/lib/appearance";
-import { demoLanguage, demoLocales, demoMode, memberDemo } from "@/lib/demo";
 import { translate } from "@toonflow/i18n/vue";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import { ElMessage } from "element-plus";
@@ -70,17 +70,12 @@ export function followSiteDefaults(fields: { group: "ui" | "general"; key: strin
 }
 
 export const uiSettings = computed(() => {
-  const ui = resolveUiSettings({ ...effectiveSettings("ui"), ...(demoMode && { language: demoLanguage.value }) });
+  const ui = resolveUiSettings(effectiveSettings("ui"));
   if (memberDemo && !demoLocales.some(item => item.code === ui.language)) return { ...ui, language: "ms" as const };
   return ui;
 });
 
 export function updateUiSettings(patch: Partial<typeof defaultUiSettings>) {
-  if (demoMode && patch.language) {
-    demoLanguage.value = patch.language;
-    localStorage.setItem("demoLanguage", patch.language);
-    return;
-  }
   const current = settings.value.ui;
   settings.value = { ...settings.value, ui: { ...(current && typeof current === "object" && !Array.isArray(current) ? current : {}), ...patch } };
 }
@@ -241,8 +236,6 @@ const modelLoadFailed = ref(false);
 let modelRequestId = 0;
 let lastSuccessfulModelRequest = 0;
 export const modelChoices = computed(() => availableModels.value.map(model => ({ ...model, value: getNodeModelKey(model) })));
-export const demoTextModel = computed(() => demoMode && modelChoices.value[0]?.providerId === "zhuoxiReel" ? modelChoices.value[0].value : undefined);
-export const demoMediaProvider = ref("");
 export const modelChoicesLoading = computed(() => !modelChoices.value.length && modelRequests.value > 0);
 export const modelChoicesStatus = computed(() => {
   if (modelChoicesLoading.value) return translate("加载中…");
@@ -298,11 +291,6 @@ export async function loadSettings() {
   }
   // 模型选择器显示读取进度和失败状态，首页只需等待用户设置。
   void refreshModelChoices().catch(() => {});
-  if (demoMode) {
-    void readNodeModels<{ providerId: string }>("media").then(models => {
-      demoMediaProvider.value = models[0]?.providerId === "zhuoxiArk" ? "zhuoxiArk" : "";
-    }).catch(() => ElMessage.error("读取媒体模型失败，请稍后重试"));
-  }
   void refreshToonflowProvider();
 }
 

@@ -33,7 +33,7 @@
         <promptInput ref="promptEditor" v-model="promptModel" v-model:text="prompt" :references="referenceMentions" />
         <teleport :to="promptEditor?.footerTarget || 'body'" :disabled="!promptEditor?.footerTarget">
           <div class="promptFooter">
-            <modelSelect v-if="!fixedTextModel && !(memberDemo && selectedModel && models.length === 1)" :modelValue="selectedModel ? model : ''" :missing="!!model && !selectedModel && modelsLoaded" :empty="!models.length" class="modelSelect" filterable :loading="modelsLoading" :disabled="generating" placeholder="选择模型" aria-label="生成模型" noDataText="请先在设置中添加模型" placement="top-start" @update:modelValue="model = $event" @visibleChange="(visible: boolean) => visible && loadModels()">
+            <modelSelect :modelValue="selectedModel ? model : ''" :missing="!!model && !selectedModel && modelsLoaded" :empty="!models.length" :singleModel="models.length === 1" class="modelSelect" filterable :loading="modelsLoading" :disabled="generating" placeholder="选择模型" aria-label="生成模型" noDataText="请先在设置中添加模型" placement="top-start" @update:modelValue="model = $event" @visibleChange="(visible: boolean) => visible && loadModels()">
               <template v-if="!selectedModel" #prefix><icon-sparkles :size="17" /></template>
               <template #label="{ label }"><modelLabel :label="label" :providerId="selectedModel?.providerId" :modelId="selectedModel?.modelId" :tags="selectedModel?.tags" :icon="selectedModel?.icon" /></template>
               <el-option-group v-for="provider in modelGroups" :key="provider.id" :label="provider.label">
@@ -59,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, onScopeDispose, ref, watch, type Ref } from "vue";
+import { computed, inject, onMounted, onScopeDispose, ref, watch } from "vue";
 import { ElAlert, ElButton, ElCard, ElDialog, ElOption, ElOptionGroup, ElMessage, ElMessageBox } from "element-plus";
 import { IconPencil, IconFileText, IconSparkles, IconArrowUp } from "@tabler/icons-vue";
 import { getNodeModelIdentity, getNodeModelKey, nodeSkeleton, nodeTools, useNode, useNodeModelSelection, z, type NodeAiModel, type NodeHandle } from "@toonflow/nodes-scaffold/runtime";
@@ -109,9 +109,7 @@ watch([() => outputs.value.text.value, () => node.selected || !!documentContext?
   onCleanup(() => URL.revokeObjectURL(url));
 }, { immediate: true });
 const prompt = computed({ get: () => data.value.prompt ?? "", set: (value: string) => { data.value.prompt = value; } });
-const fixedTextModel = inject<Ref<string | undefined> | null>("fixedTextModel", null);
-const memberDemo = inject("memberDemo", false);
-const model = computed({ get: () => fixedTextModel?.value ?? data.value.model ?? "", set: (value: string) => { data.value.model = value; } });
+const model = computed({ get: () => data.value.model ?? "", set: (value: string) => { data.value.model = value; } });
 const models = ref<NodeAiModel[]>([]);
 const modelsLoading = ref(false);
 const modelsLoaded = ref(false);
@@ -442,7 +440,7 @@ nodeTools.register({
 
   .promptActions {
     display: flex;
-    margin-inline-start: auto;
+    &:only-child { margin-inline-start: auto; }
     align-items: center;
     gap: 12px;
 

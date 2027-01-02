@@ -341,7 +341,7 @@ async function downloadInfo() {
     const local = "http://127.0.0.1:" + port;
     const lan = addresses.filter(url => url !== local);
     const lines = [
-      translate("Toonflow") + " · " + translate("多租户登录信息"), "",
+      "Toonflow · " + translate("多租户登录信息"), "",
       translate("后台入口（仅管理员使用）"),
       translate("本机访问") + "   " + local + adminPath,
       ...lan.map(url => translate("局域网访问") + "   " + url + adminPath),

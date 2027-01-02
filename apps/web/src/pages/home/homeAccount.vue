@@ -16,7 +16,7 @@
           <el-dropdown-item v-if="!publicWeb" class="accountMenuItem" :class="{ connected: deviceHubEnabled || mobileConnection.online === true }" command="deviceLink" :icon="deviceHubEnabled || mobileConnection.mode === 'remote' ? IconDeviceDesktop : IconQrcode">
             <span>{{ mobileConnectionLabel }}</span>
           </el-dropdown-item>
-          <el-dropdown-item v-if="!publicWeb && !demoMode" class="accountMenuItem" :icon="IconBrandGithub" command="github">Github</el-dropdown-item>
+          <el-dropdown-item v-if="!publicWeb" class="accountMenuItem" :icon="IconBrandGithub" command="github">Github</el-dropdown-item>
           <el-dropdown-item v-if="loggedIn" class="accountMenuItem" :icon="IconLogout" command="logout" :disabled="loggingOut">退出登录</el-dropdown-item>
           <el-dropdown-item v-else class="accountMenuItem" :icon="IconLogin" command="account">登录</el-dropdown-item>
         </el-dropdown-menu>
@@ -40,19 +40,16 @@ import type { Login, PreviewData } from "@toonflow/contracts/channel";
 import http from "@/lib/http";
 import { saveSettings, settings, toonflowAccountToken } from "@/stores/settings";
 import { currentUser, publicWeb } from "@/stores/multiTenant";
-import { demoAccount, demoMode, setDemoAccount } from "@/lib/demo";
-import { useRouter } from "vue-router";
 import { useTenantIndicator } from "@/pages/multiTenant/tenantUi";
 import { desktopUpdateAction, desktopUpdateSnapshot, hasDesktopUpdate } from "@/stores/desktopUpdate";
 import { deviceHubEnabled, mobileConnection, mobileConnectionLabel } from "@/lib/mobile";
 
 defineProps<{ collapsed: boolean }>();
 const emit = defineEmits<{ openSettings: []; openAccount: []; openUpdate: []; openDeviceLink: [] }>();
-const router = useRouter();
-const loggedIn = computed(() => demoMode ? !!demoAccount.value : publicWeb.value ? !!currentUser.value : !!toonflowAccountToken.value);
-const accountName = computed(() => demoAccount.value || (publicWeb.value ? currentUser.value?.userName : (settings.value.toonflowAccount as Partial<Login> | null)?.info?.userName) || translate("未登录"));
+const loggedIn = computed(() => publicWeb.value ? !!currentUser.value : !!toonflowAccountToken.value);
+const accountName = computed(() => (publicWeb.value ? currentUser.value?.userName : (settings.value.toonflowAccount as Partial<Login> | null)?.info?.userName) || translate("未登录"));
 const readBalance = useTenantIndicator("home.balance");
-const showBalance = computed(() => !demoAccount.value && loggedIn.value && (!publicWeb.value || !!readBalance.value));
+const showBalance = computed(() => loggedIn.value && (!publicWeb.value || !!readBalance.value));
 const updateDownloading = computed(() => desktopUpdateAction.value === "download"
   || (!!desktopUpdateSnapshot.value?.updating && !desktopUpdateSnapshot.value.updateReady));
 const updatePercentage = computed(() => {
@@ -97,11 +94,6 @@ async function handleCommand(command: string) {
   if (command === "deviceLink") emit("openDeviceLink");
   if (command === "github") window.open("https://github.com/HBAI-Ltd/Toonflow-app", "_blank", "noopener,noreferrer");
   if (command !== "logout" || loggingOut.value) return;
-  if (demoMode) {
-    setDemoAccount(null);
-    await router.replace("/hello");
-    return;
-  }
   loggingOut.value = true;
   try {
     if (publicWeb.value) {

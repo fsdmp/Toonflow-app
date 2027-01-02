@@ -119,14 +119,13 @@ function needsHtml(node: JSONContent): boolean {
 }
 
 // 逐个顶层块序列化，用空行拼接即整篇 Markdown；带上同级上下文，与整篇序列化的结果一致（如连续空段落）。
-export function serializeBlocks(editor: Editor): string[] {
+export function serializeBlocks(editor: Editor, dom: Document = document): string[] {
   const snapshot = editor.getJSON();
   const serializer = DOMSerializer.fromSchema(editor.schema);
   return (snapshot.content || []).map((node, index) => {
     if (!needsHtml(node)) return editor.markdown!.renderNodeToMarkdown(node, snapshot, index).replace(/^\n+|\n+$/g, "");
-    // 使用未激活的文档，序列化原始图片地址时不会触发加载。
-    const element = document.createElement("template");
-    element.content.append(serializer.serializeNode(editor.schema.nodeFromJSON(node), { document: element.content.ownerDocument }));
+    const element = dom.createElement("div");
+    element.append(serializer.serializeNode(editor.schema.nodeFromJSON(node), { document: dom }));
     return element.innerHTML.replaceAll("\n", "&#10;");
   });
 }

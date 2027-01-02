@@ -2,11 +2,11 @@
   <el-card class="officialProvider" shadow="never">
     <div class="providerContent">
       <div class="providerMark" aria-hidden="true">
-        <img class="providerLogo" :class="{ customLogo }" :src="brandLogo" alt="" />
+        <img class="providerLogo" :src="logoUrl" alt="" />
       </div>
       <div class="providerInfo">
         <div class="providerHeading">
-          <el-text class="providerName" tag="strong">{{ brandName }}</el-text>
+          <el-text class="providerName" tag="strong">Toonflow</el-text>
           <div class="providerBadges">
             <el-tag size="small" type="success" effect="dark">官方</el-tag>
           </div>
@@ -17,15 +17,15 @@
             <span>已加载</span>
           </span>
           <el-text v-if="provider" class="modelCount" size="small">{{ provider.models.length }} 个模型</el-text>
-          <providerSwitch v-if="providerLoaded && provider" :scope="scope" :providerId="provider.id" :label="brandName" />
-          <el-link v-if="!demoMode" class="websiteLink" href="https://api.toonflow.net/" target="_blank" rel="noopener noreferrer" type="primary">
+          <providerSwitch v-if="providerLoaded && provider" :scope="scope" :providerId="provider.id" label="Toonflow" />
+          <el-link class="websiteLink" href="https://api.toonflow.net/" target="_blank" rel="noopener noreferrer" type="primary">
             跳转至网页查看<icon-external-link :size="12" aria-hidden="true" />
           </el-link>
         </div>
       </div>
       <div class="providerActions">
         <slot name="actions" />
-        <el-button v-if="!demoMode" class="rechargeButton" plain :icon="IconCreditCard" @click="rechargeVisible = true">充值</el-button>
+        <el-button class="rechargeButton" plain :icon="IconCreditCard" @click="rechargeVisible = true">充值</el-button>
         <el-button class="viewButton" plain :icon="IconEye" @click="catalogVisible = true">查看</el-button>
       </div>
     </div>
@@ -34,16 +34,16 @@
     v-model="catalogVisible"
     class="toonflowCatalogDialog"
     :class="{ catalogReady: !!toonflowAccountToken }"
-    :title="brandName"
+    title="Toonflow"
     :width="toonflowAccountToken ? 'min(1040px, calc(100vw - 32px))' : 'min(520px, calc(100vw - 32px))'"
     alignCenter
     appendToBody
     destroyOnClose>
     <template #header="{ titleId }">
       <div class="catalogHeading">
-        <img class="catalogLogo" :class="{ customLogo }" :src="brandLogo" alt="" />
+        <img class="catalogLogo" :src="logoUrl" alt="" />
         <div class="catalogTitle">
-          <h2 :id="titleId">{{ brandName }}</h2>
+          <h2 :id="titleId">Toonflow</h2>
           <span>{{ scope === "text" ? "文本模型" : "媒体模型" }}</span>
         </div>
       </div>
@@ -61,10 +61,9 @@
 </template>
 
 <script setup lang="ts">
-import { demoMode } from "@/lib/demo";
 import { computed, defineAsyncComponent, ref } from "vue";
 import { IconCircleCheck, IconCreditCard, IconExternalLink, IconEye } from "@tabler/icons-vue";
-import { brandLogo, brandName, customLogo } from "@/stores/multiTenant";
+import logoUrl from "@toonflow/assets/logo.svg";
 import { toonflowAccountToken } from "@/stores/settings";
 import providerSwitch from "./providerSwitch.vue";
 
@@ -103,7 +102,7 @@ const providerLoaded = computed(() => !!toonflowAccountToken.value && !!props.pr
         height: 42px;
         object-fit: contain;
 
-        .dark &:not(.customLogo) { filter: invert(1); }
+        .dark & { filter: invert(1); }
       }
     }
 
@@ -248,7 +247,7 @@ const providerLoaded = computed(() => !!toonflowAccountToken.value && !!props.pr
       height: 40px;
       object-fit: contain;
 
-      .dark &:not(.customLogo) { filter: invert(1); }
+      .dark & { filter: invert(1); }
     }
 
     .catalogTitle {

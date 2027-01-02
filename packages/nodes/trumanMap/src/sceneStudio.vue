@@ -3985,7 +3985,7 @@ async function runNextQueued() {
 }
 function notifyDone() {
   if (!window.document.hidden || typeof Notification === "undefined" || Notification.permission !== "granted") return;
-  try { new Notification(getPlatformName() || translate("Toonflow"), { body: "Agent 已完成回复" }); }
+  try { new Notification(getPlatformName() || "Toonflow", { body: "Agent 已完成回复" }); }
   catch { /* 有的环境只允许 Service Worker 发通知 */ }
 }
 function formatFileSize(bytes: number) {

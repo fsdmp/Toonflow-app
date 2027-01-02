@@ -101,15 +101,6 @@ export function withOfficialBalanceHint(providerId: string, message: string) {
 }
 
 export function getConfiguredProviders() {
-  // 单机演示密钥只在服务端组装，不能写入会同步到浏览器的 settings。
-  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
-  if (process.env.TOONFLOW_MODE === "standalone" && apiKey) {
-    return [{
-      id: "zhuoxiReel", label: "Zhuoxi Reel", apiKey,
-      apiUrl: "https://api.deepseek.com", protocol: "openai-completions",
-      models: [{ id: "deepseek-flash", label: "Zhuoxi Reel", reasoningEfforts: false }],
-    }];
-  }
   const providers = conf.get("settings", {}).customProviders;
   const account = getAccountProvider();
   return [...(account ? [account] : []), ...(Array.isArray(providers) ? providers.filter(item => typeof item?.id !== "string" || item.id.toLowerCase() !== "toonflow") : [])];

@@ -24,7 +24,7 @@
         <accountPanel v-if="!loggedIn" class="accountContent" @loggedIn="startWithAccount" />
         <el-button v-else class="startButton" type="primary" :loading="saving" @click="completeSetup">开始使用</el-button>
         <div class="secondaryActions">
-          <template v-if="!publicWeb && !demoTextModel">
+          <template v-if="!publicWeb">
             <el-button class="secondaryButton" round :disabled="saving" @click="view = 'custom'">
               <icon-key class="buttonIcon" />
               配置第三方模型
@@ -43,9 +43,8 @@
     <div class="artPanel" aria-hidden="true">
       <bg class="artBg" />
       <div class="artBrand">
-        <img v-if="demoMode" class="artLogo" :src="brandLogo" alt="" />
-        <span v-else class="artLogo" v-html="logoSvg" />
-        <span class="artName">{{ brandName }}</span>
+        <span class="artLogo" v-html="logoSvg" />
+        <span class="artName">Toonflow</span>
       </div>
     </div>
     <mobileConnect v-model="mobileConnectVisible" />
@@ -57,9 +56,8 @@ import { defineAsyncComponent, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { IconArrowLeft, IconDevices } from "@tabler/icons-vue";
-import { customProviders, demoTextModel, toonflowAccountToken } from "@/stores/settings";
-import { brandLogo, brandName, publicWeb } from "@/stores/multiTenant";
-import { demoMode } from "@/lib/demo";
+import { customProviders, toonflowAccountToken } from "@/stores/settings";
+import { publicWeb } from "@/stores/multiTenant";
 import { useHelloStore } from "@/stores/hello";
 import anonymousData from "@/lib/anonymousData";
 import logoSvg from "@toonflow/assets/logo.svg?raw";
@@ -72,7 +70,7 @@ const languageModel = defineAsyncComponent(() => import("@/components/settings/p
 const mobileConnect = defineAsyncComponent(() => import("@/components/mobileConnect.vue"));
 const mobileConnectVisible = ref(false);
 const view = ref<"welcome" | "custom">("welcome");
-const loggedIn = ref(!demoMode && !!toonflowAccountToken.value);
+const loggedIn = ref(!!toonflowAccountToken.value);
 const saving = ref(false);
 const router = useRouter();
 const hello = useHelloStore();

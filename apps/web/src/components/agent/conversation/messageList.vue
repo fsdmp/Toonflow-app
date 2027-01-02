@@ -6,7 +6,7 @@
           <section class="welcomeMessage" aria-label="开始新对话">
             <div class="welcomeHeader">
               <span class="welcomeIcon" aria-hidden="true">
-                <img v-if="demoDisplay()" class="welcomeLogo" :src="brandLogo" alt="" />
+                <img v-if="memberDemo" class="welcomeLogo" :src="brandLogo" alt="" />
                 <span v-else class="welcomeLogo" :style="{ maskImage: `url(${logoUrl})` }" />
               </span>
               <div>
@@ -103,7 +103,7 @@ import chatItem from "@tdesign-vue-next/chat/es/chat-item";
 import chatReasoning from "@tdesign-vue-next/chat/es/chat-reasoning";
 import messageMarkdown from "@/components/messageMarkdown.vue";
 import { brandLogo, brandName } from "@/stores/multiTenant";
-import { demoDisplay } from "@/lib/demo";
+import { memberDemo } from "@/lib/demo";
 import attachmentList from "../attachmentList.vue";
 import mentionContent from "../mentionContent.vue";
 import { mentionPlainText } from "../mentionText";

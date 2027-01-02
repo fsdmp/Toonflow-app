@@ -34,6 +34,7 @@ import type { MarkdownProps } from "./markdownContent";
 import markdownExtensions, { parseMarkdownContent, serializeMarkdown } from "./markdownExtensions";
 
 const allowContentUrl = inject<((url: string) => boolean) | undefined>("allowContentUrl", undefined);
+const markdownDocument = inject("markdownDocument", document);
 const markViews = inject<EditorOptions["editorProps"]["markViews"]>("markdownMarkViews", undefined);
 const props = withDefaults(defineProps<MarkdownProps>(), { active: true });
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -71,7 +72,7 @@ function rebuild() {
       },
       onUpdate({ editor: current }) {
         if (!props.active || sourceMode.value) return;
-        lastMarkdown = serializeMarkdown(current);
+        lastMarkdown = serializeMarkdown(current, markdownDocument);
         // 同步更新节点输出，关闭弹窗或保存画布时不等待防抖回调。
         emit("update:modelValue", lastMarkdown);
       },

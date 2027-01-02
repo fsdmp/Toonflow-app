@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!demoTextModel && !(memberDemo && selectedModelChoice && modelChoices.length === 1)" class="modelPopover">
+  <div v-if="!memberDemo || !selectedModelChoice || modelChoices.length !== 1" class="modelPopover">
     <el-popover
       v-model:visible="visible"
       trigger="click"
@@ -26,7 +26,7 @@
           <el-select :modelValue="selectedModelChoice ? selectedModel : ''" filterable :disabled="disabled" :teleported="false" placeholder="选择模型" aria-label="选择模型" noDataText="请先在设置中添加模型" @update:modelValue="selectedModel = $event" @change="reasoningEffort = ''">
             <template #prefix><modelIcon v-if="selectedModelChoice" :model="selectedModelChoice.modelId" :src="selectedModelChoice.icon" :size="18" /></template>
             <template #label="{ label }"><modelLabel :label="label" :providerId="selectedModelChoice?.providerId" :tags="selectedModelChoice?.tags" /></template>
-            <template v-if="!demoMode && !modelChoices.length && !publicWeb && !toonflowAccountToken && openSettingsPanel" #empty>
+            <template v-if="!modelChoices.length && !publicWeb && !toonflowAccountToken && openSettingsPanel" #empty>
               <modelLoginGuide @login="visible = false" />
             </template>
             <el-option-group v-for="provider in modelGroups" :key="provider.id" :label="provider.label">
@@ -64,10 +64,9 @@ import { useNodeModelSelection } from "@toonflow/nodes-scaffold/nodeAi";
 import modelLabel from "@toonflow/node-shared/modelLabel";
 import { getNodeProviderLabel } from "@toonflow/node-shared/groupNodeModels";
 import type { ThinkingLevel } from "@toonflow/contracts/modelReasoning";
-import { demoTextModel, missingModelHint, modelChoices, modelChoicesLoading, modelChoicesStatus, refreshModelChoices, toonflowAccountToken } from "@/stores/settings";
-import { publicWeb } from "@/stores/multiTenant";
 import { memberDemo } from "@/lib/demo";
-import { demoMode } from "@/lib/demo";
+import { missingModelHint, modelChoices, modelChoicesLoading, modelChoicesStatus, refreshModelChoices, toonflowAccountToken } from "@/stores/settings";
+import { publicWeb } from "@/stores/multiTenant";
 import modelLoginGuide from "./modelLoginGuide.vue";
 
 const selectedModel = defineModel<string>({ default: "" });
@@ -94,7 +93,7 @@ const reasoningColumns = computed(() => Math.min(4, reasoningOptions.value.lengt
 const reasoningLabel = computed(() => reasoningOptions.value.find(item => item.value === reasoningEffort.value)?.label ?? "默认");
 
 watch(modelChoices, items => {
-  if (demoTextModel.value || !selectedModel.value) selectedModel.value = items[0]?.value ?? "";
+  if (!selectedModel.value) selectedModel.value = items[0]?.value ?? "";
 }, { immediate: true });
 watch([() => selectedModelChoice.value?.reasoningLevels, reasoningEffort], ([levels, effort]) => {
   if (levels && effort && !levels.includes(effort as ThinkingLevel)) reasoningEffort.value = "";

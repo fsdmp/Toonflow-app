@@ -32,7 +32,7 @@
   </el-popover>
   <div v-else ref="panel" class="languagePanel" role="radiogroup" :aria-label="translate('语言')" @keydown="navigateLanguages">
     <button
-      v-if="!demoDisplay()"
+      v-if="!memberDemo"
       class="systemCard"
       type="button"
       role="radio"
@@ -46,7 +46,7 @@
     </button>
     <div class="languageGrid">
       <button
-        v-for="language in demoDisplay() ? demoLocales : supportedLocales"
+        v-for="language in memberDemo ? demoLocales : supportedLocales"
         :key="language.code"
         class="languageCard"
         type="button"
@@ -71,7 +71,7 @@ import { IconCheck, IconChevronDown, IconDeviceDesktop, IconLanguage, IconX } fr
 import { detectLocale, isRtlLocale, supportedLocales, type Locale } from "@toonflow/i18n";
 import { locale, translate } from "@toonflow/i18n/vue";
 import { uiSettings, updateUiSettings } from "@/stores/settings";
-import { demoLocales, demoDisplay } from "@/lib/demo";
+import { demoLocales, memberDemo } from "@/lib/demo";
 import languageFlags from "@/assets/languageFlags.svg?url";
 
 defineProps<{ popover?: boolean }>();

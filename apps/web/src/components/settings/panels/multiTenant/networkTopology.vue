@@ -27,8 +27,8 @@
           <g :key="deployment.environment" class="node">
             <rect class="runtime" :class="{ docker }" x="-112" y="38" width="224" height="54" rx="9" />
             <g :transform="docker ? 'translate(-46 0)' : undefined">
-              <image class="logo" :class="{ customLogo }" :href="brandLogo" x="-59" y="50" width="30" height="30" />
-              <text class="appName" x="17" y="71">{{ brandName }}</text>
+              <image class="logo" :href="logo" x="-59" y="50" width="30" height="30" />
+              <text class="appName" x="17" y="71">Toonflow</text>
             </g>
             <g v-if="docker" class="dockerLabel">
               <icon-brand-docker x="25" y="53" :size="24" stroke="1.7" />
@@ -70,7 +70,7 @@ import { IconBrandApple, IconBrandChrome, IconBrandDocker, IconBrandEdge, IconBr
   IconCloud, IconDatabase, IconDeviceDesktop, IconFolder, IconRouter, IconServer, IconTerminal2, IconWorld } from "@tabler/icons-vue";
 import { translate } from "@toonflow/i18n/vue";
 import { getServiceIcon } from "@toonflow/model-icons";
-import { brandLogo, brandName, customLogo } from "@/stores/multiTenant";
+import logo from "@toonflow/assets/logo.svg";
 import type { Deployment } from "./launchScript";
 import type { ServiceNode } from "./driverStep.vue";
 
@@ -112,7 +112,7 @@ const hostTransform = computed(() => {
   const y = (370 - hostHeight.value - 170 + (external.value.length ? 68 : 0)) / 2;
   return "translate(200px, " + y + "px)";
 });
-const description = computed(() => [hostName.value, docker.value && "Docker", brandName.value,
+const description = computed(() => [hostName.value, docker.value && "Docker", "Toonflow",
   ...services.value.map(item => item.label), connected.value && networkName.value, connected.value && translate("小伙伴的浏览器"),
 ].filter(Boolean).join(" · "));
 const hint = computed(() => {
@@ -196,6 +196,6 @@ const hint = computed(() => {
     }
   }
 }
-:global(html.dark .networkTopology .logo:not(.customLogo)) { filter: invert(1); }
+:global(html.dark .networkTopology .logo) { filter: invert(1); }
 @keyframes reveal { from { opacity: 0; } }
 </style>

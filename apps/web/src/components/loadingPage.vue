@@ -1,11 +1,11 @@
 <template>
   <teleport to="body">
     <div v-if="visible" class="loadingPage" role="status" aria-label="正在加载项目">
-      <div class="logoWrap" :class="{ drawn, filling, demoMode: demoDisplay() }" aria-hidden="true">
+      <div class="logoWrap" :class="{ drawn, filling, memberDemo }" aria-hidden="true">
         <div v-if="!memberDemo" class="logoOutline" @animationend="finishDrawing">
           <div ref="logoElement" class="logoPulse" v-html="logoSvg" />
         </div>
-        <img class="logoFill" :class="{ siteLogo: memberDemo }" :src="demoDisplay() ? brandLogo : logoUrl" alt="" @animationend="finishFilling" />
+        <img class="logoFill" :class="{ siteLogo: memberDemo }" :src="memberDemo ? brandLogo : logoUrl" alt="" @animationend="finishFilling" />
       </div>
     </div>
   </teleport>
@@ -13,16 +13,15 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
-import defaultLogo from "@toonflow/assets/logo.svg?raw";
+import logoRaw from "@toonflow/assets/logo.svg?raw";
 import logoUrl from "@toonflow/assets/logo.svg";
-import demoLogo from "@/assets/demoLogo.svg?raw";
-import { demoDisplay, demoMode, memberDemo } from "@/lib/demo";
+import { memberDemo } from "@/lib/demo";
 import { brandLogo } from "@/stores/multiTenant";
 
 const props = defineProps<{ active: boolean }>();
 const visible = defineModel<boolean>("visible", { default: false });
 const drawn = defineModel<boolean>("drawn", { default: false });
-const logoDocument = new DOMParser().parseFromString(demoMode ? demoLogo : defaultLogo, "image/svg+xml");
+const logoDocument = new DOMParser().parseFromString(logoRaw, "image/svg+xml");
 // ACT: 仅拆分当前 Logo 的绝对 M 轮廓；相对路径需解析命令，填充始终复用原图。
 for (const [index, path] of [...logoDocument.querySelectorAll("path")].entries()) {
   const contours = path.getAttribute("d")!.match(/M[^M]*/g)!;
@@ -102,8 +101,7 @@ function finishFilling() {
     transform: translate(-50%, -50%);
 
     // 先沿轮廓投出黑色阴影再整体反相，暗色主题下即为亮色边缘辉光；描边与填充共用。
-    .dark &:not(.demoMode) { filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%)) invert(1); }
-    .dark &.demoMode .logoOutline :deep(path) { stroke: #d1fe17; }
+    .dark &:not(.memberDemo) { filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%)) invert(1); }
 
     .logoOutline {
       width: 100%;

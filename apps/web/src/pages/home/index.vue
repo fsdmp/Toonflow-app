@@ -78,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { demoMode, memberDemo } from "@/lib/demo";
+import { memberDemo } from "@/lib/demo";
 import { translate } from "@toonflow/i18n/vue";
 import axios from "axios";
 import { computed, defineAsyncComponent, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref, watch } from "vue";
@@ -193,7 +193,6 @@ watch([creating, opening], ([creating, opening]) => {
   }
 }, { flush: "sync" });
 async function loadAdvertisements() {
-  if (demoMode) return;
   // ACT: 默认读取后台配置；开发环境显式指定预览模式时才使用临时预览。
   const preview = router.currentRoute.value.query.advertisementPreview;
   if (import.meta.env.DEV && typeof preview === "string" && ["text", "image", "web", "carousel", "stack"].includes(preview)) {

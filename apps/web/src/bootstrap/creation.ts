@@ -9,13 +9,13 @@ import { pluginServerKey } from "@toonflow/plugin-server/vue";
 import { createPluginServerHost } from "@/lib/pluginServer";
 import { hasTenantModule, memberModules, tenantProvider, tenantWeb } from "@/pages/multiTenant/modules";
 import http from "@/lib/http";
-import { demoDisplay, demoMode, localContentUrl, localLinkView, memberDemo } from "@/lib/demo";
+import { localContentUrl, localLinkView, memberDemo } from "@/lib/demo";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
 
 export async function createCreationApp(session: UserSession): Promise<App<Element>> {
   // ACT: 创作端的模块会注册设备轮询和 MCP 等能力；确认身份后才加载，登录页不接触全局设置。
   const [
-    { default: router }, { demoMediaProvider, demoTextModel, loadSettings, settingsStorage, uiSettings }, { registerLanguage },
+    { default: router }, { loadSettings, settingsStorage, uiSettings }, { registerLanguage },
     { registerAnonymousData }, { registerDownloads }, { registerDesktopProtocol }, { registerDesktopAutoUpdate },
   ] = await Promise.all([
     import("@/router"), import("@/stores/settings"), import("@/lib/i18n"),
@@ -37,15 +37,13 @@ export async function createCreationApp(session: UserSession): Promise<App<Eleme
   } });
   const pluginServer = createPluginServerHost();
   app.provide(pluginServerKey, pluginServer.createServer);
-  if (demoDisplay()) {
+  if (memberDemo) {
     app.provide("memberDemo", memberDemo);
     app.provide("allowContentUrl", localContentUrl);
     app.provide("productText", productText);
     app.provide("markdownMarkViews", { link: localLinkView });
-  }
-  if (demoMode) {
-    app.provide("fixedTextModel", demoTextModel);
-    app.provide("fixedMediaProvider", demoMediaProvider);
+    // 在未激活的文档中序列化，保留图片原地址且不加载远程资源。
+    app.provide("markdownDocument", document.createElement("template").content.ownerDocument);
   }
   // 节点插件不能引用宿主组件：节点播放器全屏时用的全局播放器从这里取，用到时才加载。
   app.provide("hostVideoPlayer", defineAsyncComponent(() => import("@/components/videoPlayer.vue")));
@@ -55,7 +53,7 @@ export async function createCreationApp(session: UserSession): Promise<App<Eleme
   app.use(createPinia().use(createPersistedState({ storage: settingsStorage })));
   app.use(router);
   await router.isReady();
-  if (!session.enabled && !demoMode) app.onUnmount(registerAnonymousData());
+  if (!session.enabled) app.onUnmount(registerAnonymousData());
   app.onUnmount(registerDownloads());
   if (actualPlatform.isLocalDesktop && !session.enabled) {
     app.onUnmount(registerDesktopProtocol());

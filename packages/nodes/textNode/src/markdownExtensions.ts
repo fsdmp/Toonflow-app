@@ -109,16 +109,15 @@ function needsHtml(node: JSONContent): boolean {
   );
 }
 
-export function serializeMarkdown(editor: Editor): string {
+export function serializeMarkdown(editor: Editor, dom: Document = document): string {
   const snapshot = editor.getJSON();
   const content = snapshot.content || [];
   if (!content.some(needsHtml)) return editor.markdown!.serialize(snapshot);
   const serializer = DOMSerializer.fromSchema(editor.schema);
   return content.map(node => {
     if (!needsHtml(node)) return editor.markdown!.serialize({ type: "doc", content: [node] });
-    // 使用未激活的文档，序列化原始图片地址时不会触发加载。
-    const element = document.createElement("template");
-    element.content.append(serializer.serializeNode(editor.schema.nodeFromJSON(node), { document: element.content.ownerDocument }));
+    const element = dom.createElement("div");
+    element.append(serializer.serializeNode(editor.schema.nodeFromJSON(node), { document: dom }));
     return element.innerHTML.replaceAll("\n", "&#10;");
   }).join("\n\n");
 }

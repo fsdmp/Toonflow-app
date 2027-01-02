@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { translate } from "@toonflow/i18n/vue";
 import { useTenantFeature, useTenantPolicy } from "@/pages/multiTenant/tenantUi";
-import { demoMode, memberDemo } from "@/lib/demo";
+import { memberDemo } from "@/lib/demo";
 import { publicWeb } from "@/stores/multiTenant";
 import { toonflowAccountToken } from "@/stores/settings";
 
@@ -11,7 +11,7 @@ type Publication = { headers?: Record<string, string>; signal?: AbortSignal; war
 export function useCommunityAvailable() {
   const enabled = useTenantFeature("home.community");
   const tools = useTenantPolicy("community.tools");
-  return computed(() => publicWeb.value ? enabled.value && (!memberDemo || !!tools.value) : !demoMode);
+  return computed(() => !publicWeb.value || enabled.value && (!memberDemo || !!tools.value));
 }
 
 // 仅单机读取账号令牌。站点投稿始终由本站会话授权，页面包只能决定是否开放及显示文案。

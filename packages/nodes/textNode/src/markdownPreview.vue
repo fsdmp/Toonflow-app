@@ -45,7 +45,7 @@ watch([content, () => props.modelValue, () => props.path, () => props.files, () 
         for (const element of dom.querySelectorAll("[srcset]")) element.removeAttribute("srcset");
       }
       for (const checkbox of dom.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) checkbox.disabled = true;
-      for (const image of dom.querySelectorAll<HTMLImageElement>("img[src]")) nextReleases.push(loadMarkdownImage(image, image.getAttribute("src") || "", props.path || "", props.files));
+      for (const image of dom.querySelectorAll<HTMLImageElement>(allowContentUrl ? "img[src]" : "img")) nextReleases.push(loadMarkdownImage(image, image.getAttribute("src") || "", props.path || "", props.files));
       // 新批次先持有图片，再释放旧预览，避免同一路径的共享缓存归零后重取。
       clearPreview();
       element.replaceChildren(...dom.childNodes);
