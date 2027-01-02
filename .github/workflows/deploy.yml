@@ -45,7 +45,9 @@ jobs:
         run: |
           bun apps/server/scripts/buildStandalone.ts
           # 运行时读取的是 stageModules 合成的交付布局，与 Dockerfile 的 delivery 目录一致。
-          rm -rf build/multiTenant && cp -R "$(bun apps/server/scripts/stageModules.ts)" build/multiTenant
+          # stageModules 要读 build/multiTenant/installed.json，必须先 stage 再替换，不能先 rm。
+          staged=$(bun apps/server/scripts/stageModules.ts)
+          rm -rf build/multiTenant && cp -R "$staged" build/multiTenant
       - name: 准备 SSH
         env:
           deployKey: ${{ secrets.ALIYUN_SSH_KEY }}
