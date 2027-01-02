@@ -29,7 +29,7 @@ import axios from "axios";
 import { IconArrowsMinimize, IconBook, IconCalendarClock, IconClock, IconGauge, IconListDetails, IconTargetArrow } from "@tabler/icons-vue";
 import { ClickOutside as vClickOutside } from "element-plus";
 import { translate } from "@toonflow/i18n/vue";
-import { publicWeb } from "@/stores/multiTenant";
+import { brandText, publicWeb } from "@/stores/multiTenant";
 
 const props = defineProps<{ directory?: string; active: boolean; disabled: boolean; commandsEnabled: boolean; commandsOnly?: boolean; running: boolean; query?: string; editor?: HTMLElement }>();
 const emit = defineEmits<{ select: [token: string]; dismiss: [] }>();
@@ -59,7 +59,7 @@ const groups = computed(() => {
   ].filter(matches).sort((a, b) => prefixRank(a.token) - prefixRank(b.token)) : [];
   const result = [{ label: translate("命令"), start: 0, items: commands, status: "" }];
   if (!props.running && !props.commandsOnly) {
-    const skillItems = skills.value.map(skill => ({ token: `/skill:${skill.name}`, name: skill.displayName, description: skill.description, icon: IconBook, command: false })).filter(matches);
+    const skillItems = skills.value.map(skill => ({ token: `/skill:${skill.name}`, name: brandText(skill.displayName), description: brandText(skill.description), icon: IconBook, command: false })).filter(matches);
     result.push({ label: translate("技能"), start: commands.length, items: skillItems, status: loading.value ? translate("正在加载技能…") : loadError.value || (!query && !skillItems.length ? translate("暂无可用技能") : "") });
   }
   return result;

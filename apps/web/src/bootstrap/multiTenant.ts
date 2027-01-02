@@ -24,7 +24,10 @@ export async function initializeMultiTenant(): Promise<{ session: Session; app?:
   currentUser.value = session.user;
   publicWeb.value = session.enabled;
   cloudStorage.value = session.cloudStorage;
-  if (!session.enabled) return { session };
+  if (!session.enabled) {
+    document.title = brandName.value;
+    return { session };
+  }
 
   const current = shallowRef(session);
   function applySession(value: Session) {

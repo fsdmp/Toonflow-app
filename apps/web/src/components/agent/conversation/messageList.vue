@@ -5,7 +5,10 @@
         <template #content>
           <section class="welcomeMessage" aria-label="开始新对话">
             <div class="welcomeHeader">
-              <span class="welcomeIcon" aria-hidden="true"><span class="welcomeLogo" :style="{ maskImage: `url(${logoUrl})` }" /></span>
+              <span class="welcomeIcon" aria-hidden="true">
+                <img v-if="customLogo" class="welcomeLogo" :src="brandLogo" alt="" />
+                <span v-else class="welcomeLogo" :style="{ maskImage: `url(${brandLogo})` }" />
+              </span>
               <div>
                 <p class="welcomeLabel">你好，我是 {{ brandName }} 助手</p>
                 <h3>从一个想法开始</h3>
@@ -60,7 +63,7 @@
                 </template>
                 <attachmentList v-if="item.attachments?.length" :attachments="item.attachments" :directory="directory" />
                 <div v-if="item.role === 'user'" class="messageText"><mentionContent :content="item.content" :mentions="item.mentions" :directory="directory" /></div>
-                <div v-if="item.error" class="messageError" role="alert">{{ item.error }}</div>
+                <div v-if="item.error" class="messageError" role="alert">{{ brandText(item.error) }}</div>
               </div>
             </template>
           </chat-item>
@@ -91,14 +94,13 @@
 import { computed, nextTick, onUpdated, ref, watch, type ComponentPublicInstance } from "vue";
 import { defaultRangeExtractor, observeElementRect, useVirtualizer } from "@tanstack/vue-virtual";
 import { IconArrowDown, IconArrowFork, IconArrowUpRight, IconAtom, IconCalendarClock, IconChevronDown, IconChevronRight, IconCopy, IconCornerDownRight, IconMovie, IconPencil, IconPhoto, IconRefresh, IconTrash, IconUsersGroup, IconVector, IconX } from "@tabler/icons-vue";
-import logoUrl from "@toonflow/assets/logo.svg";
 import browserPanel from "@toonflow/tool-browser/panel";
 import { isBrowserTool } from "@toonflow/tool-browser/client";
 import type { AgentToolCall } from "@toonflow/contracts/agent/types";
 import chatItem from "@tdesign-vue-next/chat/es/chat-item";
 import chatReasoning from "@tdesign-vue-next/chat/es/chat-reasoning";
 import messageMarkdown from "@/components/messageMarkdown.vue";
-import { brandName } from "@/stores/multiTenant";
+import { brandLogo, brandName, brandText, customLogo } from "@/stores/multiTenant";
 import attachmentList from "../attachmentList.vue";
 import mentionContent from "../mentionContent.vue";
 import { mentionPlainText } from "../mentionText";
@@ -285,7 +287,8 @@ const welcomeSuggestions = [
           .welcomeLogo {
             width: 28px;
             height: 28px;
-            background: currentColor;
+            object-fit: contain;
+            &:not(img) { background: currentColor; }
             mask-size: contain;
             mask-position: center;
             mask-repeat: no-repeat;

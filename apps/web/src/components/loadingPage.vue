@@ -1,11 +1,11 @@
 <template>
   <teleport to="body">
     <div v-if="visible" class="loadingPage" role="status" aria-label="正在加载项目">
-      <div class="logoWrap" :class="{ drawn, filling }" aria-hidden="true">
-        <div class="logoOutline" @animationend="finishDrawing">
+      <div class="logoWrap" :class="{ drawn, filling, customLogo }" aria-hidden="true">
+        <div v-if="!customLogo" class="logoOutline" @animationend="finishDrawing">
           <div ref="logoElement" class="logoPulse" v-html="logoSvg" />
         </div>
-        <img class="logoFill" :src="logoUrl" alt="" @animationend="finishFilling" />
+        <img class="logoFill" :src="brandLogo" alt="" @animationend="finishFilling" />
       </div>
     </div>
   </teleport>
@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
 import logoRaw from "@toonflow/assets/logo.svg?raw";
-import logoUrl from "@toonflow/assets/logo.svg";
+import { brandLogo, customLogo } from "@/stores/multiTenant";
 
 const props = defineProps<{ active: boolean }>();
 const visible = defineModel<boolean>("visible", { default: false });
@@ -43,7 +43,7 @@ function updateMotionPreference(event: MediaQueryListEvent) {
 motionPreference.addEventListener("change", updateMotionPreference);
 onBeforeUnmount(() => motionPreference.removeEventListener("change", updateMotionPreference));
 
-watch([() => props.active, reducedMotion], ([active, reducedMotion]) => {
+watch([() => props.active, reducedMotion, customLogo], ([active, reducedMotion, custom]) => {
   if (active) {
     if (!visible.value) {
       drawn.value = false;
@@ -51,7 +51,7 @@ watch([() => props.active, reducedMotion], ([active, reducedMotion]) => {
     }
     filling.value = false;
   }
-  if (reducedMotion) {
+  if (reducedMotion || custom) {
     drawn.value = true;
     if (!active) visible.value = false;
   } else if (!active && drawn.value && visible.value) {
@@ -99,7 +99,8 @@ function finishFilling() {
     transform: translate(-50%, -50%);
 
     // 先沿轮廓投出黑色阴影再整体反相，暗色主题下即为亮色边缘辉光；描边与填充共用。
-    .dark & { filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%)) invert(1); }
+    .dark &:not(.customLogo) { filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%)) invert(1); }
+    &.customLogo .logoFill { opacity: 1; object-fit: contain; }
 
     .logoOutline {
       width: 100%;

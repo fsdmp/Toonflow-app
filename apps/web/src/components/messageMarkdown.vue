@@ -30,6 +30,7 @@ import "vue-stream-markdown/theme.css";
 import markdownOverlays from "./markdownOverlays";
 import markdownImage from "./markdownImage.vue";
 import { markdownLocale } from "@/lib/i18n";
+import { brandText } from "@/stores/multiTenant";
 
 const { content, streaming = false, codeOptions, directory } = defineProps<{ content: string; streaming?: boolean; codeOptions?: CodeOptions; directory?: string }>();
 const renderImage = (image: ImageNodeRendererProps) => h(markdownImage, { image: { ...image }, directory: directory! });
@@ -77,6 +78,10 @@ function resolveImageReferences(tree: SyntaxTree) {
   }
   function resolve(nodes: ParsedNode[]) {
     for (const [index, node] of nodes.entries()) {
+      if (node.type === "text") {
+        const value = brandText(node.value);
+        if (value !== node.value) nodes[index] = { ...node, value };
+      }
       if (node.type === "imageReference") {
         const definition = imageDefinitions.get(node.identifier);
         if (definition) nodes[index] = { type: "image", alt: node.alt, title: definition.title, url: definition.url, loading: node.loading || definition.loading };
