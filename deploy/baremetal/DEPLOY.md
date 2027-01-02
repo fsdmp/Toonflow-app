@@ -1,6 +1,6 @@
 # 裸机部署（单台 Linux · 多租户模式）
 
-对应生产实例：`8.140.235.234` / `https://tf.offiai.cn/`（与 mistsee 同机不同目录）。2027-01-01 首次部署实录，本目录 `start.sh` / `stop.sh` / `restart.sh` 与服务器上的文件逐字一致；2027-01-02 起构建与升级改为 GitHub Actions（见五），新版 `restart.sh` 需在首次 CI 部署前同步到服务器。`rds-migrate.sh` 是去凭据模板版（服务器上的运行副本另存于 `run/`），`mt.env.example` 是密钥占位模板。
+对应生产实例：`8.140.235.234` / `https://tf.offiai.cn/`（与 mistsee 同机不同目录）。2027-01-01 首次部署实录，2027-01-02 起构建与升级改为 GitHub Actions（见五）。本目录 `start.sh` / `stop.sh` / `restart.sh` 与服务器上的文件逐字一致；CI 只同步 `repo/build/`，不同步脚本，改了脚本要手动复制到 `/root/toonflow/`。`rds-migrate.sh` 是去凭据模板版（服务器上的运行副本另存于 `run/`），`mt.env.example` 是密钥占位模板。
 
 ## 一、服务器布局（`/root/toonflow`）
 
@@ -25,7 +25,7 @@
 
 - 仅监听 `127.0.0.1:13000`（`TOONFLOW_SERVER_LOOPBACK=1`），公网一律走 APISIX 反代，不直接暴露；
 - 进程管理对齐同机 mistsee 惯例：`nohup setsid` + pid 文件 + 启动健康门禁（curl 首页），**不用 systemd**（mistsee 生产同样未启用）；未提供 toonflow.service；
-- SIGTERM 优雅退出；日常重启/升级用 `restart.sh`：存在 `repo/build.next` 时备份 build → stop → 换成新产物 → start，否则只是 stop → start；新起失败自动回退 `build.bak`，秒级中断、无蓝绿。
+- SIGTERM 优雅退出（有在线用户时服务端等不到长连接关闭，`stop.sh` 会在 4 秒后强杀）；日常重启/升级用 `restart.sh`：存在 `repo/build.next` 时备份 build → stop → 等多实例租约过期（13 秒，见五）→ 换成新产物 → start，否则只是 stop → start；新起失败自动回退 `build.bak`，无蓝绿。
 
 ## 三、环境变量与凭据
 
@@ -71,8 +71,10 @@ curl -s -X PUT "$API/routes/toonflow" -H "X-API-KEY: $KEY" -H 'content-type: app
 **流程**：
 
 1. runner（ubuntu-24.04，Bun 1.4.5）`bun install` → `buildStandalone.ts` 全量构建 → `stageModules` 把 `build/multiTenant` 合成运行时读取的交付布局（与 Dockerfile 的 delivery 目录一致）。
-2. `rsync --checksum --link-dest` 把 `build/` 同步到服务器 `repo/build.next/`：与正在运行的 `repo/build/` 逐文件比对，内容相同的在服务器本地硬链接，只传变化的文件（压缩后首次约 80MB，之后通常只有几 MB）。校验完成前服务器不碰当前 `build/`。
-3. `ssh` 执行 `restart.sh`：备份 → stop → 把 `build.next` 换成 `build` → start，新起失败自动回退。
+2. `rsync --checksum --link-dest` 把 `build/` 同步到服务器 `repo/build.next/`：与正在运行的 `repo/build/` 逐文件比对，内容相同的在服务器本地硬链接，只传变化的文件。首次实测（2027-01-02，对着手动构建的产物比对）：2059 个文件只传 249 个，压缩后发送 15.5MB、10 秒完成。校验完成前服务器不碰当前 `build/`。
+3. `ssh` 执行 `restart.sh`：备份 → stop → 等租约过期 → 把 `build.next` 换成 `build` → start，新起失败自动回退。切换版本时站点中断约 20 秒；仅重启（没有 `build.next`）时秒级。
+
+**为什么切换要等 13 秒**：多实例协调器（`apps/server/src/utils/multiTenant/deployment.ts`）给每个进程 12 秒租约、每秒续租，正常退出时注销。旧进程被 `stop.sh` 强杀时来不及注销，新版本启动看到未过期的旧成员租约会报"其他版本仍在运行"（409）并退出。等租约过期再起是 README「已部署站点如何升级」写明的做法。
 
 **Secrets**（仓库 Settings → Secrets and variables → Actions，与 cc-excel-web 同名同值）：`ALIYUN_HOST`（`8.140.235.234`）、`ALIYUN_SSH_KEY`（root 登录私钥）。服务器主机指纹固定写在 workflow 里，不接受首次连接自动信任。
 
@@ -82,7 +84,11 @@ curl -s -X PUT "$API/routes/toonflow" -H "X-API-KEY: $KEY" -H 'content-type: app
 
 **升级**：合并或推送到 master 即可。数据目录 `/root/toonflow/data` 不动，多租户启动时自动执行模块迁移；跨版本升级涉及表结构变更时仍需维护窗口（见 README「已部署站点如何升级」）。
 
-**回滚**：CI 新起失败会自动回滚。要手动回到上一版：
+**回滚**：新版本在接管前失败（租约冲突、缺文件、起不来）时 `restart.sh` 自动回退到 `build.bak`，2027-01-02 首次部署时实际触发过一次，站点中断 26 秒后恢复。
+
+**注意新版本一旦成功接管就不能直接退版**：接管会把版本号写进数据库并执行迁移，之后再用旧版本启动会被"该数据库已由更高版本接管，不能用旧程序直接启动"拒绝，`restart.sh` 的自动回退在这种情况下也救不回来。需要退版时按 README「已部署站点如何升级」第 4 条，用升级前的数据目录备份处理。所以涉及表结构变更的升级，动手前先冷备 `data/`（见七）。
+
+手动回到上一版（仅限新版本尚未接管时）：
 
 ```sh
 rm -rf /root/toonflow/repo/build && cp -R /root/toonflow/build.bak /root/toonflow/repo/build
@@ -90,8 +96,6 @@ sh /root/toonflow/restart.sh
 ```
 
 只回滚程序，不回滚数据库迁移。
-
-**首次启用**（一次性）：把本目录新版 `restart.sh` 复制到 `/root/toonflow/restart.sh`。旧版不认识 `build.next`，只重启不切换，新产物会原样留在旁边。
 
 首次开荒工具链（一次性）：bun 1.4.5（/root/.bun）、ffmpeg/ffprobe 静态版（/usr/local/bin）、whisper.cpp 源码编译出 whisper-cli（/usr/local/bin，Linux 无 Windows 那套运行时回退）、google-noto-sans-cjk-ttc 字体 + fontconfig。服务器只需要这些运行时依赖，不再需要编译工具链。
 
