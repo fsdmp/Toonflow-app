@@ -1,7 +1,7 @@
 import logger from "morgan";
 import express from "express";
 import cors from "cors";
-import { dirname, resolve } from "node:path";
+import { dirname, extname, resolve } from "node:path";
 import { lstat, readdir, unlink } from "@toonflow/file";
 import type { Request, Response, NextFunction } from "express";
 import buildRoute from "@/core";
@@ -170,6 +170,25 @@ export async function createApp({
   }));
   const { createA2aRouter } = await import("@/agent/a2a");
   app.use("/a2a", createA2aRouter());
+  // 仅对构建产物中带内容指纹的资源长缓存。首页、接口和工作区文件不走这里。
+  const assetCache = { maxAge: "1y", immutable: true };
+  const assetTypes: Record<string, string> = {
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+  };
+  app.get(/^\/assets\/[\w.$-]+-[\w-]{8}\.[a-z0-9]+$/, (req, res, next) => {
+    const type = assetTypes[extname(req.path)];
+    if (!type) return next();
+    res.vary("Accept-Encoding");
+    if (req.headers.range || req.acceptsEncodings("gzip", "identity") !== "gzip") return next();
+    res.sendFile(req.path.slice(1) + ".gz", {
+      ...assetCache, root: webRoot,
+      headers: { "Content-Type": type, "Content-Encoding": "gzip" },
+    }, (error?: NodeJS.ErrnoException) => {
+      if (error) next(error.code === "ENOENT" ? undefined : error);
+    });
+  }, express.static(webRoot, assetCache));
   app.use(express.static(webRoot));
   // 没有对应接口的 /api 请求回统一格式的 404，不落到 Express 默认的英文 HTML；静态资源和页面路由不经过这里。
   // 这不是一次操作：多租户入口已登记的操作日志看到这个标记就不记。

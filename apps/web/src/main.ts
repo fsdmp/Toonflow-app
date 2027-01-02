@@ -15,7 +15,7 @@ import { actualPlatform } from "@/lib/platform";
 import titleBar from "@toonflow/title-bar/titleBar";
 import { getMissingBrowserFeatures } from "@/lib/browserCapabilities";
 import { publicWeb } from "@/stores/multiTenant";
-import { detectLocale, locale, setLocale, translate } from "@toonflow/i18n/vue";
+import { detectLocale, loadCatalog, locale, setLocale, translate } from "@toonflow/i18n/vue";
 
 setLocale(detectLocale(navigator.languages));
 document.documentElement.classList.toggle("dark", window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -58,6 +58,7 @@ async function initialize() {
 void initialize().catch(async (error) => {
   console.error("页面初始化失败：", error);
   if (isMounted) app?.unmount();
+  await loadCatalog(locale.value).catch(cause => console.warn("启动错误页语言包加载失败", cause));
   const disconnecting = ref(false);
   const recoveryError = ref("");
   async function disconnectRemote() {

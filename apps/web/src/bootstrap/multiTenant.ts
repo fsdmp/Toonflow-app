@@ -101,7 +101,7 @@ export async function initializeMultiTenant(): Promise<{ session: Session; app?:
   }
   const app = createApp({ render: () => h(ElConfigProvider, { locale: elementLocales[locale.value] }, renderPage) });
   const ui = computed(() => resolveUiSettings(site.value.defaults?.ui ?? {}));
-  app.onUnmount(registerLanguage(ui));
+  app.onUnmount(await registerLanguage(ui));
   app.onUnmount(registerAppearance(ui));
   return { session, stop, app };
 }

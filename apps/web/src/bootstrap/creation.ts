@@ -40,7 +40,7 @@ export async function createCreationApp(session: UserSession): Promise<App<Eleme
   // 节点插件不能引用宿主组件：节点播放器全屏时用的全局播放器从这里取，用到时才加载。
   app.provide("hostVideoPlayer", defineAsyncComponent(() => import("@/components/videoPlayer.vue")));
   app.onUnmount(pluginServer.dispose);
-  app.onUnmount(registerLanguage(uiSettings));
+  app.onUnmount(await registerLanguage(uiSettings));
   app.onUnmount(registerAppearance(uiSettings));
   app.use(createPinia().use(createPersistedState({ storage: settingsStorage })));
   app.use(router);

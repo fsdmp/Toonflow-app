@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { basename } from "node:path";
+import { basename, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
+import { readFile, writeAtomic } from "@toonflow/file";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import components from "unplugin-vue-components/vite";
@@ -41,6 +43,20 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: true,
   },
   plugins: [
+    {
+      name: "compressWebAssets",
+      apply: "build",
+      // Vite 会在 generateBundle 阶段改写动态导入的预加载列表，必须压缩最终文件。
+      async writeBundle({ dir }, bundle) {
+        if (!dir) return;
+        for (const fileName of Object.keys(bundle)) {
+          if (!/^assets\/.*\.(js|css|svg)$/.test(fileName)) continue;
+          const path = resolve(dir, fileName);
+          const source = await readFile(path);
+          if (source.length >= 1024) await writeAtomic(path + ".gz", gzipSync(source), { mode: 0o644 });
+        }
+      },
+    },
     {
       name: "externalDependencySourcemaps",
       apply: "serve",

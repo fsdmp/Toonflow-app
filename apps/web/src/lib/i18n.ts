@@ -1,7 +1,8 @@
 import axios, { type AxiosInstance } from "axios";
 import { computed, watch, type Ref } from "vue";
 import { detectLocale, isRtlLocale } from "@toonflow/i18n";
-import { locale, setLocale, translate } from "@toonflow/i18n/vue";
+import { loadElementLocale } from "@toonflow/i18n/elementPlus";
+import { loadCatalog, locale, setLocale, translate } from "@toonflow/i18n/vue";
 import type { UiSettings } from "./appearance";
 import type { LocaleConfig } from "vue-stream-markdown";
 import "dayjs/locale/zh-cn";
@@ -36,9 +37,22 @@ export function registerApiLanguage(client: AxiosInstance) {
   return () => client.interceptors.request.eject(interceptor);
 }
 
-export function registerLanguage(uiSettings: Readonly<Ref<UiSettings>>) {
-  const applyLanguage = () => setLocale(uiSettings.value.language === "system" ? detectLocale(navigator.languages) : uiSettings.value.language);
-  const stopSettings = watch(() => uiSettings.value.language, applyLanguage, { immediate: true, flush: "sync" });
+export async function registerLanguage(uiSettings: Readonly<Ref<UiSettings>>) {
+  let revision = 0;
+  async function applyLanguage() {
+    const current = ++revision;
+    const language = uiSettings.value.language === "system" ? detectLocale(navigator.languages) : uiSettings.value.language;
+    try {
+      await Promise.all([loadCatalog(language), loadElementLocale(language)]);
+      if (current === revision) setLocale(language);
+    } catch (error) {
+      if (current !== revision) return;
+      console.warn("语言包加载失败，使用简体中文", error);
+      setLocale("zh-CN");
+    }
+  }
+  await applyLanguage();
+  const stopSettings = watch(() => uiSettings.value.language, applyLanguage, { flush: "sync" });
   const stopDocument = watch(locale, value => {
     document.documentElement.lang = value;
     document.documentElement.dir = isRtlLocale(value) ? "rtl" : "ltr";
@@ -46,6 +60,7 @@ export function registerLanguage(uiSettings: Readonly<Ref<UiSettings>>) {
   const stopRequests = registerApiLanguage(axios);
   window.addEventListener("languagechange", applyLanguage);
   return () => {
+    revision++;
     stopSettings();
     stopDocument();
     stopRequests();

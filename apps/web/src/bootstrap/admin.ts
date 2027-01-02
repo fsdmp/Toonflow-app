@@ -21,7 +21,7 @@ export async function createAdminApp() {
   app.provide(pluginServerKey, pluginServer.createServer);
   app.onUnmount(pluginServer.dispose);
   app.use(createPinia().use(createPersistedState({ storage: settingsStorage })));
-  app.onUnmount(registerLanguage(uiSettings));
+  app.onUnmount(await registerLanguage(uiSettings));
   app.onUnmount(registerAppearance(uiSettings));
   app.onUnmount(registerDownloads());
   document.documentElement.style.setProperty("--titleBarHeight", "0px");
