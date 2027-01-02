@@ -25,7 +25,8 @@
       <h3 id="languageTitle"><icon-language :size="18" />语言</h3>
       <el-select v-if="draft" class="siteLanguage" :modelValue="uiSettings.language" aria-label="默认语言"
         @change="language => updateUiSettings({ language })">
-        <el-option v-for="item in siteLocales" :key="item.code" :label="item.name" :value="item.code" />
+        <el-option label="跟随系统" value="system" />
+        <el-option v-for="item in supportedLocales" :key="item.code" :label="item.name" :value="item.code" />
       </el-select>
       <template v-else>
         <p class="description">界面语言立即生效。</p>
@@ -147,7 +148,7 @@
 
 <script setup lang="ts">
 import { ElMessageBox } from "element-plus";
-import { siteLocales } from "@/lib/appearance";
+import { supportedLocales } from "@toonflow/i18n";
 import { translate } from "@toonflow/i18n/vue";
 import type { SiteDefaults } from "@toonflow/multi-tenant-scaffold/admin/types";
 import { computed, nextTick, ref, watchEffect } from "vue";
