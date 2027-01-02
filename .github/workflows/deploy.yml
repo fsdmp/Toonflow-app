@@ -1,0 +1,74 @@
+name: 部署站点
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ACT: 不取消进行中的部署。重启步骤被中断会让站点停在已停止的状态，多次推送按顺序依次部署。
+concurrency:
+  group: toonflow-site-deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: 构建并部署到生产站点
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - name: 安装依赖
+        run: bun install --frozen-lockfile
+      - name: 让 node 指向 bun
+        # ACT: 与 Dockerfile 的 oven/bun 环境一致。.bin/vite 是带 node shebang 的符号链接，runner 自带的系统 node
+        # 加载不了 .ts 的 vite 配置，垫片让所有 node shebang 都落到 bun。
+        run: |
+          mkdir -p "$RUNNER_TEMP/bunNode"
+          ln -s "$(command -v bun)" "$RUNNER_TEMP/bunNode/node"
+          echo "$RUNNER_TEMP/bunNode" >> "$GITHUB_PATH"
+      - name: 构建站点
+        # ACT: 版本号每次递增。服务端据此判断内置 tools/ext 是否需要重新同步到数据目录，同一版本号重复部署不会更新插件。
+        env:
+          appVersion: 2.0.${{ github.run_number }}
+        run: |
+          bun apps/server/scripts/buildStandalone.ts
+          # 运行时读取的是 stageModules 合成的交付布局，与 Dockerfile 的 delivery 目录一致。
+          rm -rf build/multiTenant && cp -R "$(bun apps/server/scripts/stageModules.ts)" build/multiTenant
+      - name: 准备 SSH
+        env:
+          deployKey: ${{ secrets.ALIYUN_SSH_KEY }}
+        run: |
+          : "${deployKey:?请配置 ALIYUN_SSH_KEY Secret}"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$deployKey" > ~/.ssh/toonflowDeploy && chmod 600 ~/.ssh/toonflowDeploy
+          # 固定服务器主机指纹，不接受首次连接自动信任。
+          echo '8.140.235.234 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPrbbdUudv6gcSNc/kfpj5k1ok/CMipj1c60W42nODNJ' > ~/.ssh/known_hosts
+      - name: 同步构建产物到服务器
+        env:
+          deployHost: ${{ secrets.ALIYUN_HOST }}
+        run: |
+          : "${deployHost:?请配置 ALIYUN_HOST Secret}"
+          # 与正在运行的 build/ 逐文件比对：内容相同的在服务器本地硬链接，只传变化的文件；
+          # --checksum 让比对不看 mtime（每次构建的 mtime 都不同）。服务器在校验通过前不碰当前 build/。
+          rsync -rlptz --checksum --delete --exclude=/distributions \
+            --link-dest=/root/toonflow/repo/build --stats \
+            -e "ssh -i ~/.ssh/toonflowDeploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes" \
+            build/ "root@$deployHost:/root/toonflow/repo/build.next/"
+      - name: 切换到新产物并重启站点
+        env:
+          deployHost: ${{ secrets.ALIYUN_HOST }}
+        run: |
+          ssh -i ~/.ssh/toonflowDeploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "root@$deployHost" sh /root/toonflow/restart.sh
