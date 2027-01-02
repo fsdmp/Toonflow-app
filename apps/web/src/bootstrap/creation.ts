@@ -8,6 +8,7 @@ import { pluginServerKey } from "@toonflow/plugin-server/vue";
 import { createPluginServerHost } from "@/lib/pluginServer";
 import { hasTenantModule, memberModules, tenantProvider, tenantWeb } from "@/pages/multiTenant/modules";
 import http from "@/lib/http";
+import { brandText } from "@/stores/multiTenant";
 import moduleUnavailable from "@/pages/multiTenant/moduleUnavailable.vue";
 
 export async function createCreationApp(session: UserSession): Promise<App<Element>> {
@@ -35,6 +36,7 @@ export async function createCreationApp(session: UserSession): Promise<App<Eleme
   } });
   const pluginServer = createPluginServerHost();
   app.provide(pluginServerKey, pluginServer.createServer);
+  if (session.enabled) app.provide("brandText", brandText);
   // 节点插件不能引用宿主组件：节点播放器全屏时用的全局播放器从这里取，用到时才加载。
   app.provide("hostVideoPlayer", defineAsyncComponent(() => import("@/components/videoPlayer.vue")));
   app.onUnmount(pluginServer.dispose);

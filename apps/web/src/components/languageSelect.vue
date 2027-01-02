@@ -32,6 +32,7 @@
   </el-popover>
   <div v-else ref="panel" class="languagePanel" role="radiogroup" :aria-label="translate('语言')" @keydown="navigateLanguages">
     <button
+      v-if="!publicWeb"
       class="systemCard"
       type="button"
       role="radio"
@@ -45,7 +46,7 @@
     </button>
     <div class="languageGrid">
       <button
-        v-for="language in supportedLocales"
+        v-for="language in publicWeb ? siteLocales : supportedLocales"
         :key="language.code"
         class="languageCard"
         type="button"
@@ -70,6 +71,8 @@ import { IconCheck, IconChevronDown, IconDeviceDesktop, IconLanguage, IconX } fr
 import { detectLocale, isRtlLocale, supportedLocales, type Locale } from "@toonflow/i18n";
 import { locale, translate } from "@toonflow/i18n/vue";
 import { uiSettings, updateUiSettings } from "@/stores/settings";
+import { publicWeb } from "@/stores/multiTenant";
+import { siteLocales } from "@/lib/appearance";
 import languageFlags from "@/assets/languageFlags.svg?url";
 
 defineProps<{ popover?: boolean }>();
@@ -262,6 +265,7 @@ defineExpose({ focusSelected });
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
+    &:first-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     .languageCard {
       display: flex;

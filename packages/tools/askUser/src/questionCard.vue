@@ -2,7 +2,7 @@
   <el-card class="questionCard" shadow="never" @keydown.stop @keyup.stop>
     <div class="questionHeader">
       <icon-message-question :size="18" />
-      <span class="questionTitle">{{ title }}</span>
+      <span class="questionTitle">{{ brandText(title) }}</span>
       <el-tag size="small" :type="answer && !skipped ? 'success' : 'info'">{{ statusText }}</el-tag>
     </div>
     <template v-if="tool.status === 'error'">
@@ -12,12 +12,12 @@
         <pre class="errorText">{{ tool.result }}</pre>
       </details>
     </template>
-    <p v-else-if="question" class="questionText">{{ question }}</p>
+    <p v-else-if="question" class="questionText">{{ brandText(question) }}</p>
     <template v-if="waiting">
       <form-create v-if="formRules.length" v-model="formValues" v-model:api="formApi" :rule="formRules" :option="formOptions" />
       <template v-else>
-        <el-radio-group v-if="options.length" v-model="selected" class="questionOptions" :disabled="submitting" :aria-label="question">
-          <el-radio v-for="option in options" :key="option" :value="option" border>{{ option }}</el-radio>
+        <el-radio-group v-if="options.length" v-model="selected" class="questionOptions" :disabled="submitting" :aria-label="brandText(question)">
+          <el-radio v-for="option in options" :key="option" :value="option" border>{{ brandText(option) }}</el-radio>
           <el-radio value="" border>自行填写</el-radio>
         </el-radio-group>
         <el-input
@@ -37,12 +37,12 @@
         <el-button :disabled="(!toolSessionId && !directory) || submitting" @click="submitAnswer(true)">跳过</el-button>
       </div>
     </template>
-    <p v-else-if="answer" class="answerText">{{ answer }}</p>
+    <p v-else-if="answer" class="answerText">{{ answerLabel }}</p>
   </el-card>
 </template>
 
 <script lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, inject, ref, shallowRef } from "vue";
 import axios from "axios";
 import formCreate, { type Api, type Options, type Rule } from "@form-create/element-ui";
 import {
@@ -80,6 +80,7 @@ for (const component of [
 
 <script setup lang="ts">
 const props = defineProps<{ tool: ToolCall; directory?: string; toolSessionId?: string }>();
+const brandText = inject("brandText", (text: string) => text);
 const title = computed(() => props.tool.question?.title || (typeof props.tool.args?.title === "string" ? props.tool.args.title.trim() : "") || "请确认");
 const selected = ref("");
 const text = ref("");
@@ -92,19 +93,19 @@ const formOptions = computed<Options>(() => ({ form: { labelPosition: "top", dis
 const formRules = computed<Rule[]>(() => (props.tool.question?.fields ?? []).map(field => ({
   type: field.type === "textarea" ? "input" : field.type,
   field: field.field,
-  title: field.title,
+  title: brandText(field.title),
   value: field.type === "checkbox" ? [] : field.type === "switch" ? false : field.type === "inputNumber" ? undefined : "",
   props: {
-    placeholder: field.placeholder,
+    placeholder: field.placeholder && brandText(field.placeholder),
     ...(field.type === "textarea" ? { type: "textarea", autosize: { minRows: 2, maxRows: 6 } } : {}),
     ...(["input", "textarea"].includes(field.type) ? { maxlength: 8000 } : {}),
     ...(field.type === "select" ? { clearable: true } : {}),
   },
-  options: field.options?.map(value => ({ label: value, value })),
+  options: field.options?.map(value => ({ label: brandText(value), value })),
   validate: field.required ? [{
     required: true,
     type: field.type === "checkbox" ? "array" : field.type === "inputNumber" ? "number" : field.type === "switch" ? "boolean" : "string",
-    message: `请填写${field.title}`,
+    message: `请填写${brandText(field.title)}`,
     ...(field.type === "checkbox" ? { min: 1 } : {}),
     ...(["input", "textarea"].includes(field.type) ? { whitespace: true } : {}),
   }] : [],
@@ -125,6 +126,19 @@ const answer = computed(() => {
   if (submittedAnswer.value) return submittedAnswer.value;
   if (props.tool.status !== "success") return "";
   return typeof toolResult.value?.answer === "string" ? toolResult.value.answer : props.tool.result ?? "";
+});
+// 提交和历史记录仍用原值，只处理问题标题和预设选项，保留手填内容。
+const answerLabel = computed(() => {
+  const fields = props.tool.question?.fields ?? props.tool.args?.fields;
+  if (!Array.isArray(fields) || !fields.length) {
+    const option = options.value.find(value => answer.value === value || answer.value.startsWith(value + "\n"));
+    return option ? brandText(option) + answer.value.slice(option.length) : answer.value;
+  }
+  return answer.value.split("\n").map(line => {
+    const field = fields.find(item => typeof item?.title === "string" && line.startsWith(item.title + "："));
+    if (!field) return line;
+    return field.options?.length ? brandText(line) : brandText(field.title) + line.slice(field.title.length);
+  }).join("\n");
 });
 const waiting = computed(() => props.tool.status === "running" && !!props.tool.question?.callId && !answer.value);
 const draftAnswer = computed(() => [selected.value, text.value.trim()].filter(Boolean).join("\n"));

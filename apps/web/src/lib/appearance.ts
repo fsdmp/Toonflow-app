@@ -1,12 +1,20 @@
 import { ref, watchEffect, type Ref } from "vue";
-import { normalizeLocale } from "@toonflow/i18n";
+import { detectLocale, normalizeLocale, supportedLocales } from "@toonflow/i18n";
+import { publicWeb } from "@/stores/multiTenant";
+
+export const siteLocales = ["ms", "en", "zh-CN"].map(code => supportedLocales.find(item => item.code === code)!);
 
 export const defaultUiSettings = { theme: "dark", language: "system", primaryColor: "#409eff", fontScale: 100, mobileScale: 75, radius: 8, startupAnimation: true };
 
 // 登录页也使用同一套外观规则，不需要加载创作端或读取账号设置。
 export function resolveUiSettings(ui: Record<string, unknown>) {
+  let language = normalizeLocale(ui.language) ?? "system" as const;
+  if (publicWeb.value) {
+    if (language === "system") language = detectLocale(navigator.languages);
+    if (!siteLocales.some(item => item.code === language)) language = "ms";
+  }
   return {
-    language: normalizeLocale(ui.language) ?? "system" as const,
+    language,
     theme: ui.theme === "light" || ui.theme === "dark" || ui.theme === "system" ? ui.theme : defaultUiSettings.theme,
     primaryColor: typeof ui.primaryColor === "string" && /^#[\da-f]{6}$/i.test(ui.primaryColor) ? ui.primaryColor : defaultUiSettings.primaryColor,
     fontScale: typeof ui.fontScale === "number" && Number.isFinite(ui.fontScale) ? Math.min(125, Math.max(85, ui.fontScale)) : defaultUiSettings.fontScale,

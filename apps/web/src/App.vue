@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
 });
 
 // 页面高度按标题栏扣减，手机端没有标题栏，变量为 0。
-document.documentElement.style.setProperty("--titleBarHeight", titleBarPlatform ? "40px" : "0px");
+document.documentElement.style.setProperty("--titleBarHeight", titleBarPlatform.value ? "40px" : "0px");
 
 const { currentZIndex } = useZIndex();
 // vue-stream-markdown 复用这个浮层容器，避免每次打开弹窗都修改整页继承的样式。

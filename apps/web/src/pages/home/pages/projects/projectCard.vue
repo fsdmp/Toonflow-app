@@ -46,7 +46,7 @@ import { useWorkspaceStore, type Project } from "@/stores/workspace";
 import useWorkspaceFiles, { removeProject } from "@/lib/workspaceFiles";
 import saveFile from "@/lib/saveFile";
 import { isLocalDesktop } from "@/lib/platform";
-import { publicWeb } from "@/stores/multiTenant";
+import { brandName, publicWeb } from "@/stores/multiTenant";
 import tenantOutlet from "@/pages/multiTenant/tenantOutlet.vue";
 import projectCover from "./projectCover.vue";
 
@@ -73,8 +73,9 @@ async function exportProject() {
   const directory = props.project.directory;
   exportingDirectory.value = directory;
   try {
-    let name = props.project.name.replace(/[<>:"/\\|?*\x00-\x1f\x7f-\x9f]/g, "_").slice(0, 120).replace(/[. ]+$/, "");
-    if (!name || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)) name = "Toonflow";
+    const name = [props.project.name, brandName.value]
+      .map(value => value.replace(/[<>:"/\\|?*\x00-\x1f\x7f-\x9f]/g, "_").slice(0, 120).replace(/[. ]+$/, ""))
+      .find(value => value && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(value)) ?? translate("未命名项目");
     const files = useWorkspaceFiles(directory);
     await saveFile(() => files.exportZip(cardLifetime.signal), `${name}.zip`);
   } catch (error) {

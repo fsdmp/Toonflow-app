@@ -15,7 +15,7 @@ export const currentUser = shallowRef<UserIdentity | null>(null);
 export const publicWeb = ref(false);
 // 项目文件放在云端文件存储里（单机与多租户都可能）；同样在服务启动时确定。单机下据此在应用里浏览云端的工作目录，不弹本机的文件夹选择框。
 export const cloudStorage = ref(false);
-// 多租户站点的名称、标识与公告，由管理员在后台维护；单机模式始终为空，页面显示默认名称与标识。
+// 多租户网页固定显示品牌名，标识与公告仍由后台维护。单机模式使用原版默认值。
 export const site = ref<SiteInfo>({ name: "", logoUrl: "", announcement: "", loginImageUrl: "" });
 // 成员包根据本站会话中自己提供的字段决定当前可用操作。宿主不解析业务来源。
 export const memberSession = shallowRef<UserSession>();
@@ -26,8 +26,14 @@ export const brandLogo = computed(() => site.value.logoUrl || defaultLogo);
 // 默认标识是单色图形，深色主题下由样式反色；自定义标识按原样显示。
 export const customLogo = computed(() => !!site.value.logoUrl);
 
+// 只替换创作端显示的独立品牌词，保留域名、文件路径、包名和模型标识。
+export function brandText(text: string) {
+  const name = site.value.name;
+  return name && currentUser.value?.role === "user" ? text.replace(/(?<![\w@/.-])toonflow\b(?![/-]|\.\w)/gi, () => name) : text;
+}
+
 export function applySite(value: SiteInfo) {
-  site.value = value;
+  site.value = { ...value, name: "Zhuoxi Reel" };
   document.title = brandName.value;
   let icon = document.querySelector<HTMLLinkElement>("link#siteIcon");
   if (!value.logoUrl) { icon?.remove(); return; }
