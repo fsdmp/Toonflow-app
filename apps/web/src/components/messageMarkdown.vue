@@ -2,8 +2,8 @@
   <div class="messageMarkdown">
     <markdown
       v-for="(chunk, index) in chunks"
-      :key="brandName + '-' + index + '-' + !!definitions"
-      v-memo="[chunk, streaming && index === chunks.length - 1, codeOptions, directory, markdownLocale, brandName]"
+      :key="index + '-' + !!definitions"
+      v-memo="[chunk, streaming && index === chunks.length - 1, codeOptions, directory, markdownLocale]"
       class="markdownChunk"
       :content="chunk"
       :mode="streaming && index === chunks.length - 1 ? 'streaming' : 'static'"
@@ -30,7 +30,7 @@ import "vue-stream-markdown/theme.css";
 import markdownOverlays from "./markdownOverlays";
 import markdownImage from "./markdownImage.vue";
 import { markdownLocale } from "@/lib/i18n";
-import { brandName, brandText } from "@/stores/multiTenant";
+import { brandText } from "@/stores/multiTenant";
 
 const { content, streaming = false, codeOptions, directory } = defineProps<{ content: string; streaming?: boolean; codeOptions?: CodeOptions; directory?: string }>();
 const renderImage = (image: ImageNodeRendererProps) => h(markdownImage, { image: { ...image }, directory: directory! });

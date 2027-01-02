@@ -37,7 +37,7 @@
         <el-button :disabled="(!toolSessionId && !directory) || submitting" @click="submitAnswer(true)">跳过</el-button>
       </div>
     </template>
-    <p v-else-if="answer" class="answerText">{{ answerLabel }}</p>
+    <p v-else-if="answer" class="answerText">{{ answer }}</p>
   </el-card>
 </template>
 
@@ -126,19 +126,6 @@ const answer = computed(() => {
   if (submittedAnswer.value) return submittedAnswer.value;
   if (props.tool.status !== "success") return "";
   return typeof toolResult.value?.answer === "string" ? toolResult.value.answer : props.tool.result ?? "";
-});
-// 提交和历史记录仍用原值，只处理问题标题和预设选项，保留手填内容。
-const answerLabel = computed(() => {
-  const fields = props.tool.question?.fields ?? props.tool.args?.fields;
-  if (!Array.isArray(fields) || !fields.length) {
-    const option = options.value.find(value => answer.value === value || answer.value.startsWith(value + "\n"));
-    return option ? brandText(option) + answer.value.slice(option.length) : answer.value;
-  }
-  return answer.value.split("\n").map(line => {
-    const field = fields.find(item => typeof item?.title === "string" && line.startsWith(item.title + "："));
-    if (!field) return line;
-    return field.options?.length ? brandText(line) : brandText(field.title) + line.slice(field.title.length);
-  }).join("\n");
 });
 const waiting = computed(() => props.tool.status === "running" && !!props.tool.question?.callId && !answer.value);
 const draftAnswer = computed(() => [selected.value, text.value.trim()].filter(Boolean).join("\n"));
